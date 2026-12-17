@@ -1,0 +1,512 @@
+﻿Dataset: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\DataBase
+Java 21.0.13.1 | Windows 11 | nucleos disponiveis: 12 | memoria maxima: 8192 MB
+Semente: 42 | entrada: 32x32 RGB | max por classe: 1400 | divisao: 70/15/15
+Classe 0: Aranha       | disponiveis:  4814 | usadas:  1400
+Classe 1: Boi          | disponiveis:  1859 | usadas:  1400
+Classe 2: Borboleta    | disponiveis:  2105 | usadas:  1400
+Classe 3: Cachorro     | disponiveis:  4856 | usadas:  1400
+Classe 4: Carneiro     | disponiveis:  1813 | usadas:  1400
+Classe 5: Cavalo       | disponiveis:  2616 | usadas:  1400
+Classe 6: Elefante     | disponiveis:  1439 | usadas:  1400
+Classe 7: Esquilo      | disponiveis:  1855 | usadas:  1400
+Classe 8: Galinha      | disponiveis:  3091 | usadas:  1400
+Classe 9: Gato         | disponiveis:  1661 | usadas:  1400
+Representacao PIXELS | 3072 componentes | 14000 imagens carregadas em 16.5 s
+Treino: 9800 | Validacao: 2100 | Teste: 2100
+
+--------------------------------------------------------------
+Configuracao V0-sigmoide-erro-quadratico | arquitetura [3072, 128, 64, 32, 10] | taxa 0.01 | lote 1 | momento 0.0 | L2 0.0 | aumento false
+Epoca   1/10 | lr 0.01000 | perda treino 0.45009 | perda val 0.43755 | acc treino 25.10% | acc val 24.24% | F1 val 21.42% | 38.3s
+Epoca   5/10 | lr 0.01000 | perda treino 0.33710 | perda val 0.42021 | acc treino 58.00% | acc val 33.76% | F1 val 33.61% | 173.1s
+Epoca  10/10 | lr 0.01000 | perda treino 0.24885 | perda val 0.43755 | acc treino 69.65% | acc val 34.38% | F1 val 34.34% | 335.5s
+
+=== VALIDACAO - V0-sigmoide-erro-quadratico ===
+Amostras: 2100 | Acertos: 722 | Erros: 1378
+Acuracia: 34.38% | Acuracia balanceada: 34.38%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [101, 0, 15, 12, 10, 4, 11, 20, 13, 24]
+Boi          [12, 71, 8, 9, 37, 26, 13, 16, 8, 10]
+Borboleta    [22, 8, 67, 17, 21, 4, 6, 31, 12, 22]
+Cachorro     [19, 10, 15, 41, 26, 12, 13, 10, 18, 46]
+Carneiro     [11, 14, 4, 17, 87, 13, 17, 19, 10, 18]
+Cavalo       [11, 28, 4, 12, 15, 98, 16, 6, 11, 9]
+Elefante     [18, 20, 6, 19, 14, 27, 60, 14, 15, 17]
+Esquilo      [18, 3, 14, 22, 16, 8, 14, 52, 23, 40]
+Galinha      [21, 6, 13, 20, 12, 13, 10, 16, 70, 29]
+Gato         [27, 5, 8, 36, 13, 5, 16, 16, 9, 75]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         48.1   0.0   7.1   5.7   4.8   1.9   5.2   9.5   6.2  11.4
+Boi             5.7  33.8   3.8   4.3  17.6  12.4   6.2   7.6   3.8   4.8
+Borboleta      10.5   3.8  31.9   8.1  10.0   1.9   2.9  14.8   5.7  10.5
+Cachorro        9.0   4.8   7.1  19.5  12.4   5.7   6.2   4.8   8.6  21.9
+Carneiro        5.2   6.7   1.9   8.1  41.4   6.2   8.1   9.0   4.8   8.6
+Cavalo          5.2  13.3   1.9   5.7   7.1  46.7   7.6   2.9   5.2   4.3
+Elefante        8.6   9.5   2.9   9.0   6.7  12.9  28.6   6.7   7.1   8.1
+Esquilo         8.6   1.4   6.7  10.5   7.6   3.8   6.7  24.8  11.0  19.0
+Galinha        10.0   2.9   6.2   9.5   5.7   6.2   4.8   7.6  33.3  13.8
+Gato           12.9   2.4   3.8  17.1   6.2   2.4   7.6   7.6   4.3  35.7
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              38.85%      48.10%      42.98%        91.59%       210
+Boi                 43.03%      33.81%      37.87%        95.03%       210
+Borboleta           43.51%      31.90%      36.81%        95.40%       210
+Cachorro            20.00%      19.52%      19.76%        91.32%       210
+Carneiro            34.66%      41.43%      37.74%        91.32%       210
+Cavalo              46.67%      46.67%      46.67%        94.07%       210
+Elefante            34.09%      28.57%      31.09%        93.86%       210
+Esquilo             26.00%      24.76%      25.37%        92.17%       210
+Galinha             37.04%      33.33%      35.09%        93.70%       210
+Gato                25.86%      35.71%      30.00%        88.62%       210
+Macro               34.97%      34.38%      34.34%        92.71%
+Ponderada           34.97%      34.38%      34.34%
+Par mais confundido: Cachorro previsto como Gato (46 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V0-sigmoide-erro-quadratico.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V0-sigmoide-erro-quadratico.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V0-sigmoide-erro-quadratico.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V0-sigmoide-erro-quadratico.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V0-sigmoide-erro-quadratico.csv
+
+--------------------------------------------------------------
+Configuracao V1-softmax-minilote | arquitetura [3072, 256, 128, 10] | taxa 0.01 | lote 32 | momento 0.9 | L2 0.0 | aumento false
+Epoca   1/20 | lr 0.01000 | perda treino 2.16261 | perda val 2.01264 | acc treino 36.80% | acc val 28.33% | F1 val 26.83% | 15.5s
+Epoca   5/20 | lr 0.00926 | perda treino 1.35248 | perda val 2.12620 | acc treino 63.45% | acc val 30.71% | F1 val 30.79% | 85.3s
+Epoca  10/20 | lr 0.00847 | perda treino 0.71011 | perda val 2.94369 | acc treino 79.85% | acc val 32.62% | F1 val 32.86% | 166.8s
+Epoca  15/20 | lr 0.00781 | perda treino 0.41760 | perda val 3.63092 | acc treino 88.60% | acc val 33.86% | F1 val 33.72% | 247.2s
+Epoca  20/20 | lr 0.00725 | perda treino 0.23255 | perda val 4.58038 | acc treino 91.90% | acc val 32.86% | F1 val 33.32% | 332.8s
+Parada antecipada: pesos restaurados da epoca 11 (F1 macro val = 35.19%)
+
+=== VALIDACAO - V1-softmax-minilote ===
+Amostras: 2100 | Acertos: 733 | Erros: 1367
+Acuracia: 34.90% | Acuracia balanceada: 34.90%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [87, 7, 11, 27, 12, 0, 8, 17, 23, 18]
+Boi          [12, 82, 3, 24, 35, 20, 7, 4, 14, 9]
+Borboleta    [30, 7, 74, 23, 16, 6, 4, 13, 24, 13]
+Cachorro     [14, 18, 8, 62, 21, 11, 17, 7, 15, 37]
+Carneiro     [9, 22, 6, 25, 95, 5, 11, 9, 17, 11]
+Cavalo       [2, 34, 5, 23, 20, 78, 19, 8, 14, 7]
+Elefante     [14, 16, 6, 24, 25, 11, 61, 19, 13, 21]
+Esquilo      [20, 9, 16, 23, 24, 8, 8, 45, 23, 34]
+Galinha      [11, 12, 15, 33, 9, 2, 12, 16, 83, 17]
+Gato         [21, 10, 8, 52, 11, 3, 9, 14, 16, 66]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         41.4   3.3   5.2  12.9   5.7   0.0   3.8   8.1  11.0   8.6
+Boi             5.7  39.0   1.4  11.4  16.7   9.5   3.3   1.9   6.7   4.3
+Borboleta      14.3   3.3  35.2  11.0   7.6   2.9   1.9   6.2  11.4   6.2
+Cachorro        6.7   8.6   3.8  29.5  10.0   5.2   8.1   3.3   7.1  17.6
+Carneiro        4.3  10.5   2.9  11.9  45.2   2.4   5.2   4.3   8.1   5.2
+Cavalo          1.0  16.2   2.4  11.0   9.5  37.1   9.0   3.8   6.7   3.3
+Elefante        6.7   7.6   2.9  11.4  11.9   5.2  29.0   9.0   6.2  10.0
+Esquilo         9.5   4.3   7.6  11.0  11.4   3.8   3.8  21.4  11.0  16.2
+Galinha         5.2   5.7   7.1  15.7   4.3   1.0   5.7   7.6  39.5   8.1
+Gato           10.0   4.8   3.8  24.8   5.2   1.4   4.3   6.7   7.6  31.4
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              39.55%      41.43%      40.47%        92.96%       210
+Boi                 37.79%      39.05%      38.41%        92.86%       210
+Borboleta           48.68%      35.24%      40.88%        95.87%       210
+Cachorro            19.62%      29.52%      23.57%        86.56%       210
+Carneiro            35.45%      45.24%      39.75%        90.85%       210
+Cavalo              54.17%      37.14%      44.07%        96.51%       210
+Elefante            39.10%      29.05%      33.33%        94.97%       210
+Esquilo             29.61%      21.43%      24.86%        94.34%       210
+Galinha             34.30%      39.52%      36.73%        91.59%       210
+Gato                28.33%      31.43%      29.80%        91.16%       210
+Macro               36.66%      34.90%      35.19%        92.77%
+Ponderada           36.66%      34.90%      35.19%
+Par mais confundido: Gato previsto como Cachorro (52 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V1-softmax-minilote.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V1-softmax-minilote.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V1-softmax-minilote.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V1-softmax-minilote.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V1-softmax-minilote.csv
+
+--------------------------------------------------------------
+Configuracao V2-taxa-alta | arquitetura [3072, 256, 128, 10] | taxa 0.08 | lote 32 | momento 0.9 | L2 0.0 | aumento false
+Epoca   1/20 | lr 0.08000 | perda treino 2.36842 | perda val 2.30810 | acc treino 12.25% | acc val 10.00% | F1 val 1.82% | 13.4s
+Epoca   5/20 | lr 0.07407 | perda treino 2.30806 | perda val 2.31080 | acc treino 12.25% | acc val 10.00% | F1 val 1.82% | 66.5s
+Epoca  10/20 | lr 0.06780 | perda treino 2.30782 | perda val 2.30818 | acc treino 12.25% | acc val 10.00% | F1 val 1.82% | 134.2s
+Epoca  15/20 | lr 0.06250 | perda treino 2.30733 | perda val 2.30593 | acc treino 12.25% | acc val 10.00% | F1 val 1.82% | 196.9s
+Epoca  20/20 | lr 0.05797 | perda treino 2.30702 | perda val 2.30703 | acc treino 0.00% | acc val 10.00% | F1 val 1.82% | 266.0s
+Parada antecipada: pesos restaurados da epoca 1 (F1 macro val = 1.82%)
+
+=== VALIDACAO - V2-taxa-alta ===
+Amostras: 2100 | Acertos: 210 | Erros: 1890
+Acuracia: 10.00% | Acuracia balanceada: 10.00%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Boi          [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Borboleta    [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Cachorro     [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Carneiro     [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Cavalo       [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Elefante     [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Esquilo      [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Galinha      [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Gato         [0, 0, 0, 0, 210, 0, 0, 0, 0, 0]
+Matriz de confusao - normalizada por classe real (%):
+Aranha          0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Boi             0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Borboleta       0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Cachorro        0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Carneiro        0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Cavalo          0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Elefante        0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Esquilo         0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Galinha         0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Gato            0.0   0.0   0.0   0.0 100.0   0.0   0.0   0.0   0.0   0.0
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha               0.00%       0.00%       0.00%       100.00%       210
+Boi                  0.00%       0.00%       0.00%       100.00%       210
+Borboleta            0.00%       0.00%       0.00%       100.00%       210
+Cachorro             0.00%       0.00%       0.00%       100.00%       210
+Carneiro            10.00%     100.00%      18.18%         0.00%       210
+Cavalo               0.00%       0.00%       0.00%       100.00%       210
+Elefante             0.00%       0.00%       0.00%       100.00%       210
+Esquilo              0.00%       0.00%       0.00%       100.00%       210
+Galinha              0.00%       0.00%       0.00%       100.00%       210
+Gato                 0.00%       0.00%       0.00%       100.00%       210
+Macro                1.00%      10.00%       1.82%        90.00%
+Ponderada            1.00%      10.00%       1.82%
+Par mais confundido: Aranha previsto como Carneiro (210 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V2-taxa-alta.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V2-taxa-alta.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V2-taxa-alta.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V2-taxa-alta.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V2-taxa-alta.csv
+Aumento de dados: espelhamento horizontal | treino = 19600 (6.0 s)
+Treino: 19600 | Validacao: 2100 | Teste: 2100
+
+--------------------------------------------------------------
+Configuracao V3-L2-aumento | arquitetura [3072, 256, 128, 10] | taxa 0.01 | lote 32 | momento 0.9 | L2 1.0E-5 | aumento true
+Epoca   1/20 | lr 0.01000 | perda treino 2.06202 | perda val 2.02153 | acc treino 35.60% | acc val 28.76% | F1 val 28.05% | 33.0s
+Epoca   5/20 | lr 0.00926 | perda treino 1.40699 | perda val 2.06116 | acc treino 57.75% | acc val 34.57% | F1 val 34.50% | 154.2s
+Epoca  10/20 | lr 0.00847 | perda treino 0.88847 | perda val 2.83488 | acc treino 70.95% | acc val 33.14% | F1 val 32.97% | 298.8s
+Epoca  15/20 | lr 0.00781 | perda treino 0.54726 | perda val 3.72615 | acc treino 84.55% | acc val 36.19% | F1 val 36.18% | 445.5s
+Epoca  20/20 | lr 0.00725 | perda treino 0.38745 | perda val 4.32520 | acc treino 87.05% | acc val 35.05% | F1 val 35.10% | 593.3s
+Parada antecipada: pesos restaurados da epoca 15 (F1 macro val = 36.18%)
+
+=== VALIDACAO - V3-L2-aumento ===
+Amostras: 2100 | Acertos: 760 | Erros: 1340
+Acuracia: 36.19% | Acuracia balanceada: 36.19%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [76, 6, 27, 13, 3, 2, 12, 37, 16, 18]
+Boi          [6, 108, 6, 9, 29, 13, 10, 16, 7, 6]
+Borboleta    [23, 8, 81, 7, 8, 7, 8, 37, 14, 17]
+Cachorro     [10, 12, 16, 38, 18, 12, 14, 25, 27, 38]
+Carneiro     [8, 36, 7, 16, 78, 16, 5, 23, 11, 10]
+Cavalo       [7, 32, 4, 10, 12, 80, 23, 12, 15, 15]
+Elefante     [10, 20, 8, 10, 13, 10, 78, 31, 15, 15]
+Esquilo      [14, 9, 15, 11, 8, 8, 16, 78, 18, 33]
+Galinha      [12, 11, 11, 19, 10, 11, 9, 38, 71, 18]
+Gato         [18, 9, 20, 17, 10, 10, 19, 21, 14, 72]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         36.2   2.9  12.9   6.2   1.4   1.0   5.7  17.6   7.6   8.6
+Boi             2.9  51.4   2.9   4.3  13.8   6.2   4.8   7.6   3.3   2.9
+Borboleta      11.0   3.8  38.6   3.3   3.8   3.3   3.8  17.6   6.7   8.1
+Cachorro        4.8   5.7   7.6  18.1   8.6   5.7   6.7  11.9  12.9  18.1
+Carneiro        3.8  17.1   3.3   7.6  37.1   7.6   2.4  11.0   5.2   4.8
+Cavalo          3.3  15.2   1.9   4.8   5.7  38.1  11.0   5.7   7.1   7.1
+Elefante        4.8   9.5   3.8   4.8   6.2   4.8  37.1  14.8   7.1   7.1
+Esquilo         6.7   4.3   7.1   5.2   3.8   3.8   7.6  37.1   8.6  15.7
+Galinha         5.7   5.2   5.2   9.0   4.8   5.2   4.3  18.1  33.8   8.6
+Gato            8.6   4.3   9.5   8.1   4.8   4.8   9.0  10.0   6.7  34.3
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              41.30%      36.19%      38.58%        94.29%       210
+Boi                 43.03%      51.43%      46.85%        92.43%       210
+Borboleta           41.54%      38.57%      40.00%        93.97%       210
+Cachorro            25.33%      18.10%      21.11%        94.07%       210
+Carneiro            41.27%      37.14%      39.10%        94.13%       210
+Cavalo              47.34%      38.10%      42.22%        95.29%       210
+Elefante            40.21%      37.14%      38.61%        93.86%       210
+Esquilo             24.53%      37.14%      29.55%        87.30%       210
+Galinha             34.13%      33.81%      33.97%        92.75%       210
+Gato                29.75%      34.29%      31.86%        91.01%       210
+Macro               36.84%      36.19%      36.18%        92.91%
+Ponderada           36.84%      36.19%      36.18%
+Par mais confundido: Cachorro previsto como Gato (38 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V3-L2-aumento.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V3-L2-aumento.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V3-L2-aumento.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V3-L2-aumento.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V3-L2-aumento.csv
+
+--------------------------------------------------------------
+Configuracao V4-dropout-alto | arquitetura [3072, 256, 128, 10] | taxa 0.01 | lote 32 | momento 0.9 | L2 1.0E-5 | aumento true
+Epoca   1/20 | lr 0.01000 | perda treino 2.53325 | perda val 2.30280 | acc treino 10.90% | acc val 10.00% | F1 val 1.82% | 24.4s
+Epoca   5/20 | lr 0.00926 | perda treino 2.30340 | perda val 2.30289 | acc treino 10.95% | acc val 10.00% | F1 val 1.82% | 126.5s
+Epoca  10/20 | lr 0.00847 | perda treino 2.29453 | perda val 2.29425 | acc treino 6.80% | acc val 11.10% | F1 val 3.97% | 256.6s
+Epoca  15/20 | lr 0.00781 | perda treino 2.27257 | perda val 2.26835 | acc treino 13.40% | acc val 12.48% | F1 val 5.99% | 386.8s
+Epoca  20/20 | lr 0.00725 | perda treino 2.23738 | perda val 2.23880 | acc treino 16.20% | acc val 13.52% | F1 val 7.64% | 514.6s
+Parada antecipada: pesos restaurados da epoca 18 (F1 macro val = 7.84%)
+
+=== VALIDACAO - V4-dropout-alto ===
+Amostras: 2100 | Acertos: 282 | Erros: 1818
+Acuracia: 13.43% | Acuracia balanceada: 13.43%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [5, 0, 1, 0, 0, 0, 0, 204, 0, 0]
+Boi          [1, 24, 1, 3, 22, 9, 1, 145, 3, 1]
+Borboleta    [2, 0, 0, 1, 2, 0, 0, 203, 2, 0]
+Cachorro     [0, 1, 0, 2, 9, 0, 0, 195, 3, 0]
+Carneiro     [1, 4, 2, 0, 18, 2, 1, 180, 2, 0]
+Cavalo       [0, 16, 1, 1, 19, 19, 2, 147, 5, 0]
+Elefante     [1, 14, 1, 2, 14, 2, 3, 172, 1, 0]
+Esquilo      [0, 3, 0, 0, 1, 0, 0, 206, 0, 0]
+Galinha      [2, 0, 1, 0, 6, 2, 1, 193, 5, 0]
+Gato         [3, 1, 0, 0, 1, 0, 0, 205, 0, 0]
+Matriz de confusao - normalizada por classe real (%):
+Aranha          2.4   0.0   0.5   0.0   0.0   0.0   0.0  97.1   0.0   0.0
+Boi             0.5  11.4   0.5   1.4  10.5   4.3   0.5  69.0   1.4   0.5
+Borboleta       1.0   0.0   0.0   0.5   1.0   0.0   0.0  96.7   1.0   0.0
+Cachorro        0.0   0.5   0.0   1.0   4.3   0.0   0.0  92.9   1.4   0.0
+Carneiro        0.5   1.9   1.0   0.0   8.6   1.0   0.5  85.7   1.0   0.0
+Cavalo          0.0   7.6   0.5   0.5   9.0   9.0   1.0  70.0   2.4   0.0
+Elefante        0.5   6.7   0.5   1.0   6.7   1.0   1.4  81.9   0.5   0.0
+Esquilo         0.0   1.4   0.0   0.0   0.5   0.0   0.0  98.1   0.0   0.0
+Galinha         1.0   0.0   0.5   0.0   2.9   1.0   0.5  91.9   2.4   0.0
+Gato            1.4   0.5   0.0   0.0   0.5   0.0   0.0  97.6   0.0   0.0
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              33.33%       2.38%       4.44%        99.47%       210
+Boi                 38.10%      11.43%      17.58%        97.94%       210
+Borboleta            0.00%       0.00%       0.00%        99.63%       210
+Cachorro            22.22%       0.95%       1.83%        99.63%       210
+Carneiro            19.57%       8.57%      11.92%        96.08%       210
+Cavalo              55.88%       9.05%      15.57%        99.21%       210
+Elefante            37.50%       1.43%       2.75%        99.74%       210
+Esquilo             11.14%      98.10%      20.00%        13.02%       210
+Galinha             23.81%       2.38%       4.33%        99.15%       210
+Gato                 0.00%       0.00%       0.00%        99.95%       210
+Macro               24.15%      13.43%       7.84%        90.38%
+Ponderada           24.15%      13.43%       7.84%
+Par mais confundido: Gato previsto como Esquilo (205 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V4-dropout-alto.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V4-dropout-alto.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V4-dropout-alto.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V4-dropout-alto.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V4-dropout-alto.csv
+Classe 0: Aranha       | disponiveis:  4814 | usadas:  1400
+Classe 1: Boi          | disponiveis:  1859 | usadas:  1400
+Classe 2: Borboleta    | disponiveis:  2105 | usadas:  1400
+Classe 3: Cachorro     | disponiveis:  4856 | usadas:  1400
+Classe 4: Carneiro     | disponiveis:  1813 | usadas:  1400
+Classe 5: Cavalo       | disponiveis:  2616 | usadas:  1400
+Classe 6: Elefante     | disponiveis:  1439 | usadas:  1400
+Classe 7: Esquilo      | disponiveis:  1855 | usadas:  1400
+Classe 8: Galinha      | disponiveis:  3091 | usadas:  1400
+Classe 9: Gato         | disponiveis:  1661 | usadas:  1400
+Representacao HOG | 2004 componentes | 14000 imagens carregadas em 21.8 s
+Treino: 9800 | Validacao: 2100 | Teste: 2100
+
+--------------------------------------------------------------
+Configuracao V5-hog-cor | arquitetura [2004, 512, 256, 10] | taxa 0.01 | lote 32 | momento 0.9 | L2 1.0E-5 | aumento false
+Epoca   1/20 | lr 0.01000 | perda treino 1.93422 | perda val 1.63199 | acc treino 56.35% | acc val 44.00% | F1 val 43.38% | 26.6s
+Epoca   5/20 | lr 0.00926 | perda treino 0.75120 | perda val 1.71486 | acc treino 91.30% | acc val 45.71% | F1 val 45.92% | 127.2s
+Epoca  10/20 | lr 0.00847 | perda treino 0.36714 | perda val 2.23283 | acc treino 97.60% | acc val 47.33% | F1 val 47.21% | 246.1s
+Epoca  15/20 | lr 0.00781 | perda treino 0.24928 | perda val 2.55686 | acc treino 99.35% | acc val 47.67% | F1 val 47.76% | 362.8s
+Epoca  20/20 | lr 0.00725 | perda treino 0.15963 | perda val 2.72077 | acc treino 99.85% | acc val 48.52% | F1 val 48.32% | 476.5s
+Parada antecipada: pesos restaurados da epoca 14 (F1 macro val = 49.54%)
+
+=== VALIDACAO - V5-hog-cor ===
+Amostras: 2100 | Acertos: 1043 | Erros: 1057
+Acuracia: 49.67% | Acuracia balanceada: 49.67%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [122, 2, 35, 8, 2, 4, 2, 17, 14, 4]
+Boi          [4, 107, 6, 9, 27, 24, 13, 8, 10, 2]
+Borboleta    [22, 8, 120, 7, 4, 4, 3, 26, 12, 4]
+Cachorro     [9, 16, 13, 66, 15, 23, 8, 21, 10, 29]
+Carneiro     [3, 18, 8, 16, 106, 12, 14, 9, 18, 6]
+Cavalo       [3, 27, 3, 8, 15, 118, 16, 6, 8, 6]
+Elefante     [4, 14, 3, 8, 19, 16, 115, 15, 11, 5]
+Esquilo      [5, 7, 11, 21, 9, 9, 9, 94, 32, 13]
+Galinha      [10, 10, 7, 16, 9, 8, 4, 21, 122, 3]
+Gato         [25, 5, 15, 44, 9, 6, 1, 19, 13, 73]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         58.1   1.0  16.7   3.8   1.0   1.9   1.0   8.1   6.7   1.9
+Boi             1.9  51.0   2.9   4.3  12.9  11.4   6.2   3.8   4.8   1.0
+Borboleta      10.5   3.8  57.1   3.3   1.9   1.9   1.4  12.4   5.7   1.9
+Cachorro        4.3   7.6   6.2  31.4   7.1  11.0   3.8  10.0   4.8  13.8
+Carneiro        1.4   8.6   3.8   7.6  50.5   5.7   6.7   4.3   8.6   2.9
+Cavalo          1.4  12.9   1.4   3.8   7.1  56.2   7.6   2.9   3.8   2.9
+Elefante        1.9   6.7   1.4   3.8   9.0   7.6  54.8   7.1   5.2   2.4
+Esquilo         2.4   3.3   5.2  10.0   4.3   4.3   4.3  44.8  15.2   6.2
+Galinha         4.8   4.8   3.3   7.6   4.3   3.8   1.9  10.0  58.1   1.4
+Gato           11.9   2.4   7.1  21.0   4.3   2.9   0.5   9.0   6.2  34.8
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              58.94%      58.10%      58.51%        95.50%       210
+Boi                 50.00%      50.95%      50.47%        94.34%       210
+Borboleta           54.30%      57.14%      55.68%        94.66%       210
+Cachorro            32.51%      31.43%      31.96%        92.75%       210
+Carneiro            49.30%      50.48%      49.88%        94.23%       210
+Cavalo              52.68%      56.19%      54.38%        94.39%       210
+Elefante            62.16%      54.76%      58.23%        96.30%       210
+Esquilo             39.83%      44.76%      42.15%        92.49%       210
+Galinha             48.80%      58.10%      53.04%        93.23%       210
+Gato                50.34%      34.76%      41.13%        96.19%       210
+Macro               49.89%      49.67%      49.54%        94.41%
+Ponderada           49.89%      49.67%      49.54%
+Par mais confundido: Gato previsto como Cachorro (44 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V5-hog-cor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V5-hog-cor.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V5-hog-cor.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V5-hog-cor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V5-hog-cor.csv
+Aumento de dados: espelhamento horizontal | treino = 19600 (6.1 s)
+Treino: 19600 | Validacao: 2100 | Teste: 2100
+
+--------------------------------------------------------------
+Configuracao V6-hog-cor-aumento | arquitetura [2004, 512, 256, 10] | taxa 0.01 | lote 32 | momento 0.9 | L2 1.0E-5 | aumento true
+Epoca   1/20 | lr 0.01000 | perda treino 1.89300 | perda val 1.60520 | acc treino 52.70% | acc val 44.81% | F1 val 44.02% | 41.3s
+Epoca   5/20 | lr 0.00926 | perda treino 1.21138 | perda val 1.52333 | acc treino 73.60% | acc val 49.57% | F1 val 49.93% | 202.8s
+Epoca  10/20 | lr 0.00847 | perda treino 0.92834 | perda val 1.60949 | acc treino 83.75% | acc val 50.62% | F1 val 51.02% | 400.0s
+Epoca  15/20 | lr 0.00781 | perda treino 0.72706 | perda val 1.68230 | acc treino 90.60% | acc val 51.19% | F1 val 51.57% | 595.4s
+Epoca  20/20 | lr 0.00725 | perda treino 0.59710 | perda val 1.86573 | acc treino 93.80% | acc val 51.76% | F1 val 52.03% | 795.1s
+Parada antecipada: pesos restaurados da epoca 18 (F1 macro val = 52.54%)
+
+=== VALIDACAO - V6-hog-cor-aumento ===
+Amostras: 2100 | Acertos: 1096 | Erros: 1004
+Acuracia: 52.19% | Acuracia balanceada: 52.19%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [120, 2, 29, 9, 3, 4, 2, 18, 17, 6]
+Boi          [4, 121, 3, 14, 23, 18, 8, 10, 5, 4]
+Borboleta    [17, 6, 127, 13, 4, 5, 0, 17, 10, 11]
+Cachorro     [5, 10, 11, 81, 14, 18, 7, 20, 8, 36]
+Carneiro     [2, 33, 6, 19, 99, 10, 8, 14, 11, 8]
+Cavalo       [1, 28, 4, 19, 5, 126, 11, 9, 3, 4]
+Elefante     [6, 24, 6, 14, 12, 13, 102, 13, 7, 13]
+Esquilo      [10, 3, 14, 27, 6, 9, 3, 99, 24, 15]
+Galinha      [6, 7, 5, 17, 9, 5, 4, 20, 126, 11]
+Gato         [10, 1, 14, 47, 9, 3, 0, 20, 11, 95]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         57.1   1.0  13.8   4.3   1.4   1.9   1.0   8.6   8.1   2.9
+Boi             1.9  57.6   1.4   6.7  11.0   8.6   3.8   4.8   2.4   1.9
+Borboleta       8.1   2.9  60.5   6.2   1.9   2.4   0.0   8.1   4.8   5.2
+Cachorro        2.4   4.8   5.2  38.6   6.7   8.6   3.3   9.5   3.8  17.1
+Carneiro        1.0  15.7   2.9   9.0  47.1   4.8   3.8   6.7   5.2   3.8
+Cavalo          0.5  13.3   1.9   9.0   2.4  60.0   5.2   4.3   1.4   1.9
+Elefante        2.9  11.4   2.9   6.7   5.7   6.2  48.6   6.2   3.3   6.2
+Esquilo         4.8   1.4   6.7  12.9   2.9   4.3   1.4  47.1  11.4   7.1
+Galinha         2.9   3.3   2.4   8.1   4.3   2.4   1.9   9.5  60.0   5.2
+Gato            4.8   0.5   6.7  22.4   4.3   1.4   0.0   9.5   5.2  45.2
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              66.30%      57.14%      61.38%        96.77%       210
+Boi                 51.49%      57.62%      54.38%        93.97%       210
+Borboleta           57.99%      60.48%      59.21%        95.13%       210
+Cachorro            31.15%      38.57%      34.47%        90.53%       210
+Carneiro            53.80%      47.14%      50.25%        95.50%       210
+Cavalo              59.72%      60.00%      59.86%        95.50%       210
+Elefante            70.34%      48.57%      57.46%        97.72%       210
+Esquilo             41.25%      47.14%      44.00%        92.54%       210
+Galinha             56.76%      60.00%      58.33%        94.92%       210
+Gato                46.80%      45.24%      46.00%        94.29%       210
+Macro               53.56%      52.19%      52.54%        94.69%
+Ponderada           53.56%      52.19%      52.54%
+Par mais confundido: Gato previsto como Cachorro (47 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\historico_V6-hog-cor-aumento.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\curva_V6-hog-cor-aumento.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V6-hog-cor-aumento.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_validacao_V6-hog-cor-aumento.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_validacao_V6-hog-cor-aumento.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\comparativo_experimentos.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\evolucao_experimentos.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\comparativo_experimentos.png
+
+==============================================================
+Configuracao selecionada pela validacao: V6-hog-cor-aumento | F1 macro val = 52.54%
+Avaliacao final no conjunto de TESTE (usado uma unica vez)
+Modelo salvo em: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\modelo.mlp
+
+=== TREINO - V6-hog-cor-aumento ===
+Amostras: 19600 | Acertos: 18203 | Erros: 1397
+Acuracia: 92.87% | Acuracia balanceada: 92.87%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [1866, 1, 54, 8, 0, 5, 0, 9, 11, 6]
+Boi          [2, 1823, 3, 41, 39, 24, 7, 4, 10, 7]
+Borboleta    [22, 2, 1833, 39, 2, 6, 0, 23, 21, 12]
+Cachorro     [7, 9, 20, 1767, 14, 20, 0, 32, 5, 86]
+Carneiro     [5, 72, 7, 49, 1764, 9, 12, 12, 15, 15]
+Cavalo       [3, 45, 5, 41, 12, 1825, 10, 4, 5, 10]
+Elefante     [2, 27, 7, 27, 9, 28, 1826, 15, 3, 16]
+Esquilo      [7, 4, 16, 34, 8, 2, 5, 1844, 8, 32]
+Galinha      [4, 16, 15, 38, 7, 2, 0, 9, 1853, 16]
+Gato         [7, 2, 19, 77, 2, 3, 1, 26, 21, 1802]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         95.2   0.1   2.8   0.4   0.0   0.3   0.0   0.5   0.6   0.3
+Boi             0.1  93.0   0.2   2.1   2.0   1.2   0.4   0.2   0.5   0.4
+Borboleta       1.1   0.1  93.5   2.0   0.1   0.3   0.0   1.2   1.1   0.6
+Cachorro        0.4   0.5   1.0  90.2   0.7   1.0   0.0   1.6   0.3   4.4
+Carneiro        0.3   3.7   0.4   2.5  90.0   0.5   0.6   0.6   0.8   0.8
+Cavalo          0.2   2.3   0.3   2.1   0.6  93.1   0.5   0.2   0.3   0.5
+Elefante        0.1   1.4   0.4   1.4   0.5   1.4  93.2   0.8   0.2   0.8
+Esquilo         0.4   0.2   0.8   1.7   0.4   0.1   0.3  94.1   0.4   1.6
+Galinha         0.2   0.8   0.8   1.9   0.4   0.1   0.0   0.5  94.5   0.8
+Gato            0.4   0.1   1.0   3.9   0.1   0.2   0.1   1.3   1.1  91.9
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              96.94%      95.20%      96.06%        99.67%      1960
+Boi                 91.10%      93.01%      92.05%        98.99%      1960
+Borboleta           92.62%      93.52%      93.07%        99.17%      1960
+Cachorro            83.31%      90.15%      86.60%        97.99%      1960
+Carneiro            94.99%      90.00%      92.43%        99.47%      1960
+Cavalo              94.85%      93.11%      93.98%        99.44%      1960
+Elefante            98.12%      93.16%      95.58%        99.80%      1960
+Esquilo             93.23%      94.08%      93.65%        99.24%      1960
+Galinha             94.93%      94.54%      94.73%        99.44%      1960
+Gato                90.01%      91.94%      90.96%        98.87%      1960
+Macro               93.01%      92.87%      92.91%        99.21%
+Ponderada           93.01%      92.87%      92.91%
+Par mais confundido: Cachorro previsto como Gato (86 casos)
+
+=== TESTE - V6-hog-cor-aumento ===
+Amostras: 2100 | Acertos: 1066 | Erros: 1034
+Acuracia: 50.76% | Acuracia balanceada: 50.76%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [129, 0, 25, 10, 4, 5, 3, 9, 10, 15]
+Boi          [1, 109, 8, 15, 18, 26, 12, 8, 7, 6]
+Borboleta    [24, 5, 128, 16, 2, 2, 1, 15, 6, 11]
+Cachorro     [4, 11, 8, 76, 20, 17, 3, 19, 17, 35]
+Carneiro     [4, 26, 3, 26, 98, 12, 13, 11, 11, 6]
+Cavalo       [3, 28, 3, 17, 12, 118, 11, 7, 8, 3]
+Elefante     [3, 23, 6, 16, 4, 26, 109, 10, 5, 8]
+Esquilo      [6, 6, 10, 18, 11, 5, 5, 103, 17, 29]
+Galinha      [9, 5, 12, 17, 16, 3, 7, 20, 111, 10]
+Gato         [11, 9, 15, 35, 9, 2, 3, 28, 13, 85]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         61.4   0.0  11.9   4.8   1.9   2.4   1.4   4.3   4.8   7.1
+Boi             0.5  51.9   3.8   7.1   8.6  12.4   5.7   3.8   3.3   2.9
+Borboleta      11.4   2.4  61.0   7.6   1.0   1.0   0.5   7.1   2.9   5.2
+Cachorro        1.9   5.2   3.8  36.2   9.5   8.1   1.4   9.0   8.1  16.7
+Carneiro        1.9  12.4   1.4  12.4  46.7   5.7   6.2   5.2   5.2   2.9
+Cavalo          1.4  13.3   1.4   8.1   5.7  56.2   5.2   3.3   3.8   1.4
+Elefante        1.4  11.0   2.9   7.6   1.9  12.4  51.9   4.8   2.4   3.8
+Esquilo         2.9   2.9   4.8   8.6   5.2   2.4   2.4  49.0   8.1  13.8
+Galinha         4.3   2.4   5.7   8.1   7.6   1.4   3.3   9.5  52.9   4.8
+Gato            5.2   4.3   7.1  16.7   4.3   1.0   1.4  13.3   6.2  40.5
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              66.49%      61.43%      63.86%        96.56%       210
+Boi                 49.10%      51.90%      50.46%        94.02%       210
+Borboleta           58.72%      60.95%      59.81%        95.24%       210
+Cachorro            30.89%      36.19%      33.33%        91.01%       210
+Carneiro            50.52%      46.67%      48.51%        94.92%       210
+Cavalo              54.63%      56.19%      55.40%        94.81%       210
+Elefante            65.27%      51.90%      57.82%        96.93%       210
+Esquilo             44.78%      49.05%      46.82%        93.28%       210
+Galinha             54.15%      52.86%      53.49%        95.03%       210
+Gato                40.87%      40.48%      40.67%        93.49%       210
+Macro               51.54%      50.76%      51.02%        94.53%
+Ponderada           51.54%      50.76%      51.02%
+Par mais confundido: Cachorro previsto como Gato (35 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_treino_melhor.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_teste_melhor.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_treino_melhor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_treino_melhor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_teste_melhor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_teste_melhor.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\predicoes_teste.png
+
+=== DEMONSTRACAO: predicoes do conjunto de teste ===
+Arquivo                                    Real         Previsto      Confianca  Resultado
+eb35b3072dfd033ed1584d05fb1d4e9fe777ea..   Borboleta    Borboleta        100.0%     ACERTO
+ea36b60d2df7073ed1584d05fb1d4e9fe777ea..   Borboleta    Borboleta         99.9%     ACERTO
+OIP-mCDZwoLqoflxQzQx-YTX7wHaE8.jpeg        Carneiro     Carneiro          94.7%     ACERTO
+OIP-AIX512ZwRFXyBfeLgEk4jgHaFj.jpeg        Elefante     Elefante          63.0%     ACERTO
+ea36b50a2ef2033ed1584d05fb1d4e9fe777ea..   Borboleta    Aranha           100.0%       ERRO
+eb3cb10d2dfd083ed1584d05fb1d4e9fe777ea..   Gato         Galinha           72.1%       ERRO
+OIP-JILVCsQ_4Bcus9mM0pqwoAHaLJ.jpeg        Cachorro     Gato              47.6%       ERRO
+OIP-RPtIgpSt71rk0Uy3f1x09wHaE8.jpeg        Elefante     Borboleta         29.7%       ERRO

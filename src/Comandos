@@ -1,0 +1,27 @@
+# Executar sempre a partir da raiz do projeto (pasta que contem DataBase/)
+
+# Compilacao
+javac -encoding UTF-8 -d bin src\MLP.java
+
+# Estatisticas da base (contagem, formatos e resolucoes por classe)
+java -Xmx8g -cp bin MLP stats DataBase
+
+# Experimentos: 5 configuracoes, mesma divisao, selecao pela validacao
+java -Xmx8g -cp bin MLP experiments DataBase --epocas 30
+java -Xmx8g -cp bin MLP experiments DataBase --epocas 30 --gui
+
+# Treinamento de uma unica configuracao
+java -Xmx8g -cp bin MLP train DataBase resultados\modelo.mlp --epocas 30
+
+# Demonstracao a partir de um modelo ja treinado (reconstroi a mesma divisao)
+java -Xmx8g -cp bin MLP demo resultados\modelo.mlp DataBase --n 8
+
+# Analisar uma pasta separada de imagens (subpastas = classes reais -> metricas completas)
+java -Xmx8g -cp bin MLP avaliar resultados\modelo.mlp DataPrediction
+
+# Predicao sem retreinamento (arquivo unico ou pasta inteira)
+java -cp bin MLP predict resultados\modelo.mlp DataPrediction\Gato\1.jpg
+java -cp bin MLP predict resultados\modelo.mlp DataPrediction\Elefante
+
+# Predicao em lote (PowerShell)
+java -cp bin MLP predict resultados\modelo.mlp (Get-ChildItem DataPrediction\Elefante\*.jpg | ForEach-Object FullName)

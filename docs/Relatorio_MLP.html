@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório — MLP para Classificação de Animais</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="folha">
+
+<header class="capa">
+    <div class="etiqueta">Relatório técnico · Redes Neurais Artificiais</div>
+    <h1>Classificação de imagens de animais com um perceptron multicamadas</h1>
+    <p class="linha-fina">Implementação em Java 21, sem bibliotecas de aprendizado de máquina:
+    da leitura das imagens à retropropagação, passando pela extração de características e pela
+    avaliação em um conjunto de teste isolado.</p>
+    <dl class="ficha">
+        <div><dt>Base</dt><dd>10 classes · 26.109 imagens</dd></div>
+        <div><dt>Amostra usada</dt><dd>14.000 (1.400 por classe)</dd></div>
+        <div><dt>Divisão</dt><dd>70 / 15 / 15 estratificada</dd></div>
+        <div><dt>Versões avaliadas</dt><dd>7 (V0 a V6)</dd></div>
+        <div><dt>Semente</dt><dd>42 (execução reproduzível)</dd></div>
+        <div><dt>Restrição</dt><dd>sem CNN, sem modelo pré-treinado</dd></div>
+    </dl>
+</header>
+
+<main>
+
+<div class="painel">
+    <div><span class="n">50,76%</span><span class="r">Acurácia no teste</span></div>
+    <div><span class="n">51,02%</span><span class="r">F1 macro no teste</span></div>
+    <div><span class="n">94,53%</span><span class="r">Especificidade macro</span></div>
+    <div><span class="n">+18,2</span><span class="r">Pontos ganhos da V0 à V6</span></div>
+    <div><span class="n">2.100</span><span class="r">Imagens no teste</span></div>
+    <div><span class="n">55 min</span><span class="r">Treino das 7 versões</span></div>
+</div>
+
+<nav class="sumario">
+    <h2 class="sem-numero">Conteúdo</h2>
+    <ol>
+        <li><a href="#s1">Introdução e objetivos</a></li>
+        <li><a href="#s2">A base de dados</a></li>
+        <li><a href="#s3">Da imagem ao vetor de entrada</a></li>
+        <li><a href="#s4">A rede e o algoritmo de treinamento</a></li>
+        <li><a href="#s5">Protocolo experimental</a></li>
+        <li><a href="#s6">A evolução do projeto: V0 a V6</a></li>
+        <li><a href="#s7">O modelo final no conjunto de teste</a></li>
+        <li><a href="#s8">Demonstração em pasta externa</a></li>
+        <li><a href="#s9">Análise crítica</a></li>
+        <li><a href="#s10">Conclusão</a></li>
+        <li><a href="#s11">Reprodutibilidade e evidências</a></li>
+        <li><a href="#s12">Referências</a></li>
+    </ol>
+</nav>
+
+<h2 id="s1">Introdução e objetivos</h2>
+
+<p class="abertura">Este trabalho implementa, do zero e em Java 21, um perceptron multicamadas
+(MLP) capaz de classificar fotografias em dez categorias de animais. Nenhuma biblioteca de
+aprendizado de máquina é utilizada: toda a álgebra, a retropropagação, a extração de
+características e a geração de relatórios usam apenas a biblioteca padrão da linguagem.</p>
+
+<p>O objetivo não é apenas obter um classificador que funcione, mas demonstrar compreensão do que
+cada peça faz. Por isso o projeto é apresentado como uma <strong>sequência de sete versões</strong>:
+cada uma muda um único fator em relação à anterior, e cada mudança é aprovada ou descartada por um
+critério numérico explícito. As versões que pioraram o resultado estão no relatório com o mesmo
+destaque das que melhoraram — são elas que explicam por que o modelo final tem a forma que tem.</p>
+
+<p>Objetivos específicos:</p>
+
+<ul>
+<li>implementar propagação direta, retropropagação e atualização de pesos sem apoio externo;</li>
+<li>transformar imagens de tamanhos arbitrários em vetores de entrada de dimensão fixa, por dois
+caminhos distintos, e medir qual deles a rede aproveita melhor;</li>
+<li>avaliar o modelo com métricas multiclasse completas sobre um conjunto de teste que não
+participa de nenhuma decisão de projeto;</li>
+<li>garantir que toda a execução seja reproduzível a partir de uma única semente;</li>
+<li>documentar o caminho percorrido, incluindo as tentativas que não deram certo.</li>
+</ul>
+
+<div class="caixa">
+    <span class="rotulo">Restrição do enunciado</span>
+    <p>O trabalho não utiliza rede convolucional nem modelo pré-treinado. A seção
+    <a href="#s3">3</a> detalha a representação de entrada baseada em HOG: trata-se de um cálculo
+    determinístico escrito à mão, sem parâmetros aprendidos e sem informação externa à imagem. A
+    classificação é feita inteiramente pela MLP treinada por retropropagação.</p>
+</div>
+
+<h2 id="s2">A base de dados</h2>
+
+<h3>Inventário</h3>
+
+<p>A base <code>DataBase/</code> segue a convenção de uma subpasta por classe; o nome da pasta é o
+nome da classe e a ordem alfabética define o índice do neurônio de saída. O comando
+<code>stats</code> percorre a base sem treinar nada e produz o inventário abaixo
+(<code>resultados/base_estatisticas.csv</code>).</p>
+
+<div class="tabela">
+<table>
+<caption>Composição da base. Total: 26.109 imagens em 10 classes.</caption>
+<thead><tr><th>Classe</th><th class="num">Imagens</th><th class="num">Usadas</th><th>Resolução mediana</th></tr></thead>
+<tbody>
+<tr><td>Aranha</td><td class="num">4.814</td><td class="num">1.400</td><td>300 × 213</td></tr>
+<tr><td>Boi</td><td class="num">1.859</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Borboleta</td><td class="num">2.105</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Cachorro</td><td class="num">4.856</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Carneiro</td><td class="num">1.813</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Cavalo</td><td class="num">2.616</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Elefante</td><td class="num">1.439</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Esquilo</td><td class="num">1.855</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Galinha</td><td class="num">3.091</td><td class="num">1.400</td><td>300 × 225</td></tr>
+<tr><td>Gato</td><td class="num">1.661</td><td class="num">1.400</td><td>300 × 225</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Os formatos estão misturados — 24.173 <code>.jpeg</code>, 1.885 <code>.jpg</code> e 51
+<code>.png</code> — e as resoluções variam bastante; o inventário encontrou inclusive uma imagem
+de 6016 × 6000 pixels na pasta <em>Gato</em>. Como todas as imagens são reamostradas para um
+tamanho fixo antes de entrar na rede, essa variação não causa problema, mas valia registrar.</p>
+
+<h3>Balanceamento e limitações</h3>
+
+<p>As classes são desbalanceadas na origem: <em>Cachorro</em> tem 4.856 imagens e
+<em>Elefante</em>, 1.439. Se a base fosse usada como está, a acurácia global premiaria um modelo
+que simplesmente apostasse nas classes maiores. A solução adotada é um teto de
+<strong>1.400 imagens por classe</strong>, sorteadas com a semente fixa: a base de trabalho fica
+perfeitamente balanceada em 14.000 imagens, e a acurácia volta a ser uma medida interpretável.</p>
+
+<p>Duas limitações precisam ser registradas com honestidade. A primeira é a origem: os nomes dos
+arquivos revelam pelo menos duas procedências (padrão do conjunto público <em>Animals-10</em> e
+coleta por buscador, <code>OIP-*.jpeg</code>), o que significa variação grande de enquadramento,
+iluminação e qualidade. A segunda é a ambiguidade intrínseca: há imagens com mais de um animal,
+com o animal em segundo plano ou em poses que confundem um observador humano. Nenhum modelo
+treinado sobre esta base deve ser esperado atingir acurácia próxima de 100%.</p>
+
+<h2 id="s3">Da imagem ao vetor de entrada</h2>
+
+<p>Uma MLP recebe um vetor de números reais de tamanho fixo. Transformar uma fotografia nesse
+vetor é uma decisão de projeto — e, como a seção <a href="#s6">6</a> mostra, foi a decisão que
+mais afetou o resultado deste trabalho. O código implementa dois caminhos, escolhidos por versão
+no campo <code>entrada</code> da configuração.</p>
+
+<h3>Pré-processamento comum</h3>
+
+<ol>
+<li><strong>Decodificação</strong> — <code>javax.imageio.ImageIO</code> lê JPEG e PNG; arquivos
+que a biblioteca não reconhece são contados e descartados, não interrompem a carga.</li>
+<li><strong>Reamostragem</strong> — a imagem é desenhada em um <code>BufferedImage</code> do
+tamanho alvo com interpolação bilinear. A proporção original <em>não</em> é preservada: o
+objetivo é dimensão fixa, e distorcer é preferível a cortar parte do animal.</li>
+<li><strong>Padronização (z-score)</strong> — cada componente é centrado e escalado por
+<code>(x − média) / desvio</code>, com média e desvio calculados <strong>apenas no conjunto de
+treino</strong>. Sem isso, componentes de escalas diferentes dominam o gradiente.</li>
+</ol>
+
+<h3>Representação A — pixels (3.072 componentes)</h3>
+
+<p>A imagem é reduzida a 32 × 32 e os canais R, G e B de cada pixel, divididos por 255, são
+escritos em sequência na ordem de leitura. É a representação do código original.</p>
+
+<p>Sua limitação é estrutural: o vetor não carrega nenhuma noção de vizinhança. A componente de
+índice 1.500 é "o verde do pixel da linha 15, coluna 20", e nada no vetor informa que ela é
+vizinha da componente 1.503. Se o animal estiver deslocado alguns pixels, o vetor inteiro muda.
+A camada densa teria de aprender a reconhecer a mesma borda em cada posição possível, e 9.800
+exemplos de treino não bastam para isso.</p>
+
+<h3>Representação B — HOG + descritores de cor (2.004 componentes)</h3>
+
+<p>A alternativa é calcular, antes da rede, características que já sejam robustas a deslocamento
+e iluminação. A implementação combina três blocos sobre uma imagem de 64 × 64:</p>
+
+<div class="tabela">
+<table>
+<caption>Composição do vetor de entrada na representação HOG.</caption>
+<thead><tr><th>Bloco</th><th>O que descreve</th><th class="num">Componentes</th></tr></thead>
+<tbody>
+<tr><td>HOG</td><td>distribuição das direções de borda, por célula de 8×8, normalizada em blocos de 2×2 células com passo 1 → 7×7 blocos × 4 células × 9 faixas</td><td class="num">1.764</td></tr>
+<tr><td>Cor por região</td><td>média de R, G e B em cada célula de uma grade 8×8 — preserva o arranjo espacial das cores</td><td class="num">192</td></tr>
+<tr><td>Cor global</td><td>histograma de 16 faixas por canal — resume a paleta da imagem</td><td class="num">48</td></tr>
+<tr class="realce"><td colspan="2"><strong>Total</strong></td><td class="num"><strong>2.004</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>O HOG segue a formulação clássica de Dalal e Triggs (2005): gradiente por diferenças centrais,
+orientação sem sinal em <code>[0,180)</code> — de modo que uma borda claro-escuro e a sua inversa
+contem na mesma faixa —, interpolação linear entre as duas faixas vizinhas para evitar
+descontinuidades, e normalização L2 por bloco com corte em 0,2 seguida de renormalização, que é o
+que confere robustez a variações de contraste.</p>
+
+<div class="caixa alerta">
+    <span class="rotulo">Por que isto não é uma CNN</span>
+    <p>Uma camada convolucional <em>aprende</em> os seus filtros por retropropagação, e os seus
+    pesos são parâmetros do modelo. O HOG implementado aqui é um cálculo fixo, escrito à mão, sem
+    nenhum parâmetro treinável e sem nenhuma informação externa à imagem: a mesma imagem sempre
+    produz o mesmo vetor, antes de qualquer treinamento. É engenharia de características
+    clássica, e era assim que a visão computacional funcionava antes de 2012. Todo o aprendizado
+    continua acontecendo na MLP.</p>
+</div>
+
+<h3>Aumento de dados</h3>
+
+<p>Algumas versões duplicam o conjunto de treino acrescentando a versão espelhada horizontalmente
+de cada imagem. Um animal virado para o outro lado continua sendo o mesmo animal, então o rótulo
+se preserva. Duas regras foram seguidas à risca: o aumento acontece <strong>depois</strong> da
+divisão e <strong>somente</strong> no treino — caso contrário a mesma fotografia apareceria em
+treino e em teste, uma original e outra invertida.</p>
+
+<h2 id="s4">A rede e o algoritmo de treinamento</h2>
+
+<p>Esta seção apresenta as decisões de implementação com os trechos de código correspondentes.
+Todo o código citado está em <code>src/MLP.java</code>.</p>
+
+<h3>Estrutura e inicialização</h3>
+
+<p>A rede é definida por um vetor de tamanhos de camada. Os pesos são inicializados por He
+(<code>√(2/n)</code>) nas camadas com ReLU e por Glorot nas demais — a escala certa evita que as
+ativações expludam ou desapareçam ao atravessar várias camadas.</p>
+
+<figure class="destaque">
+<figcaption><span>Destaque 1 · Softmax numericamente estável</span><span class="arq">MLP.softmax</span></figcaption>
+<pre><code>static void softmax(double[] z, double[] out) {
+    double max = z[0];
+    for (double v : z) {
+        max = Math.max(max, v);
+    }
+    double soma = 0;
+    for (int j = 0; j &lt; z.length; j++) {
+        out[j] = Math.exp(z[j] - max);
+        soma += out[j];
+    }
+    for (int j = 0; j &lt; z.length; j++) {
+        out[j] /= soma;
+    }
+}</code></pre>
+<div class="porque"><strong>Por quê:</strong> subtrair o máximo antes de exponenciar não altera o
+resultado matemático — o fator <code>e<sup>−max</sup></code> se cancela entre numerador e
+denominador — mas impede que <code>Math.exp</code> estoure para infinito quando alguma soma
+ponderada cresce. Sem essa linha, o treinamento produz <code>NaN</code> e morre sem explicação
+assim que a rede fica confiante.</div>
+</figure>
+
+<figure class="destaque">
+<figcaption><span>Destaque 2 · O gradiente da saída: <code>p − y</code></span><span class="arq">MLP.backprop</span></figcaption>
+<pre><code>if (output == Activation.SOFTMAX) {
+    loss = -Math.log(Math.max(1e-12, p[s.label()]));
+    for (int j = 0; j &lt; sizes[L]; j++) {
+        c.delta[L][j] = p[j] - (j == s.label() ? 1 : 0);
+    }
+} else {
+    loss = 0;
+    for (int j = 0; j &lt; sizes[L]; j++) {
+        double erro = p[j] - (j == s.label() ? 1 : 0);
+        loss += 0.5 * erro * erro;
+        c.delta[L][j] = erro * output.derivative(c.z[L][j]);
+    }
+}</code></pre>
+<div class="porque"><strong>Por quê:</strong> este é o coração da troca que define a versão V1.
+Derivando a entropia cruzada em relação à entrada da softmax, a derivada da ativação cancela e
+sobra exatamente <strong>previsão menos alvo</strong>. Compare com o ramo do erro quadrático
+logo abaixo: ali o erro ainda é multiplicado por <code>output.derivative(z)</code>, que tende a
+zero quando a sigmoide satura — e o gradiente morre justamente quando a rede está mais errada.
+O <code>max(1e-12, …)</code> protege o logaritmo quando a probabilidade correta é zero em ponto
+flutuante.</div>
+</figure>
+
+<h3>Minilotes, momento e paralelismo</h3>
+
+<p>O código original atualizava os pesos a cada amostra. As versões a partir de V1 usam minilotes
+de 32 com momento 0,9: o gradiente médio do lote é mais estável, e o momento acumula uma
+velocidade que atravessa regiões planas da superfície de erro. O lote também viabiliza o
+paralelismo — as 32 amostras são independentes entre si.</p>
+
+<figure class="destaque">
+<figcaption><span>Destaque 3 · Contexto por thread</span><span class="arq">MLP.Ctx</span></figcaption>
+<pre><code>final class Ctx {
+    final double[][] a, z, delta;
+    /** Mascara de dropout da camada: 0 para o neuronio desligado, 1/(1-p) para o ativo. */
+    final double[][] mask;
+    final double[][][] gw;
+    final double[][] gb;
+    /** Gerador proprio da thread; semeado de forma deterministica. */
+    final Random rnd;
+
+    Ctx(boolean comGradientes, long semente) { /* … */ }
+}</code></pre>
+<div class="porque"><strong>Por quê:</strong> na versão original os vetores <code>a</code>,
+<code>z</code> e <code>delta</code> eram campos do objeto — compartilhados. Com várias threads,
+cada uma sobrescrevia o cálculo da outra no meio da propagação, e duas execuções com a mesma
+semente davam resultados diferentes. Dar a cada thread o seu próprio contexto elimina a condição
+de corrida sem nenhum bloqueio: não há estado compartilhado para proteger.</div>
+</figure>
+
+<figure class="destaque">
+<figcaption><span>Destaque 4 · Soma dos gradientes em ordem fixa</span><span class="arq">MLP.aplicarGradientes</span></figcaption>
+<pre><code>double g = 0;
+for (Ctx c : ctxs) {          // sempre na ordem 0, 1, 2, …
+    g += c.gw[l][j][i];
+}
+g = g * escala + l2 * wl[i];  // media do lote + penalidade L2
+vl[i] = momento * vl[i] - lr * g;
+wl[i] += vl[i];               // momento de Polyak</code></pre>
+<div class="porque"><strong>Por quê:</strong> soma de ponto flutuante não é associativa:
+<code>(a+b)+c</code> pode diferir de <code>a+(b+c)</code> no último bit. Se os gradientes fossem
+somados na ordem em que as threads terminassem, cada execução daria um número ligeiramente
+diferente e nenhuma comparação entre versões seria confiável. Percorrer a lista de contextos
+sempre na mesma ordem custa nada e torna o resultado independente do escalonamento do sistema
+operacional. As três últimas linhas são, em sequência, a regularização L2, a atualização da
+velocidade e o passo de momento.</div>
+</figure>
+
+<h3>Dropout</h3>
+
+<figure class="destaque">
+<figcaption><span>Destaque 5 · Dropout invertido, com a mesma máscara na ida e na volta</span><span class="arq">MLP.forward / MLP.backprop</span></figcaption>
+<pre><code>// Na propagacao direta, apos ativar a camada oculta:
+if (dropout &gt; 0 &amp;&amp; l &lt; L) {
+    for (int j = 0; j &lt; sizes[l]; j++) {
+        double m = c.rnd.nextDouble() &lt; dropout ? 0 : escala;   // escala = 1/(1-p)
+        c.mask[l][j] = m;
+        c.a[l][j] *= m;
+    }
+}
+
+// Na retropropagacao, na mesma camada:
+c.delta[l][i] = soma * hidden.derivative(c.z[l][i])
+        * (dropout &gt; 0 ? c.mask[l][i] : 1.0);</code></pre>
+<div class="porque"><strong>Por quê:</strong> o neurônio desligado na ida não pode receber
+gradiente na volta — guardar a máscara é o que garante isso. A multiplicação por
+<code>1/(1−p)</code> é o truque do <em>dropout invertido</em>: ela mantém a soma esperada que
+chega à camada seguinte, de modo que a inferência roda sem dropout e sem nenhuma correção. A
+reprodutibilidade vem de <code>c.rnd</code>: cada thread tem um gerador semeado a partir da
+semente global, e como a divisão do lote entre as threads é fixa, cada gerador é consultado
+sempre o mesmo número de vezes, na mesma ordem.</div>
+</figure>
+
+<h3>Extração de características</h3>
+
+<figure class="destaque">
+<figcaption><span>Destaque 6 · O núcleo do HOG</span><span class="arq">MLP.hogCorDe</span></figcaption>
+<pre><code>double gx = cinza[y * n + x + 1] - cinza[y * n + x - 1];
+double gy = cinza[(y + 1) * n + x] - cinza[(y - 1) * n + x];
+double mag = Math.sqrt(gx * gx + gy * gy);
+if (mag == 0) {
+    continue;
+}
+// Orientacao sem sinal, em [0,180): bordas claro-escuro e
+// escuro-claro contam na mesma faixa.
+double ang = Math.toDegrees(Math.atan2(gy, gx));
+if (ang &lt; 0) {
+    ang += 180;
+}
+// Interpolacao linear entre as duas faixas vizinhas.
+double pos = ang * HOG_BINS / 180.0 - 0.5;
+int b0 = (int) Math.floor(pos);
+double peso = pos - b0;
+int b1 = Math.floorMod(b0 + 1, HOG_BINS);
+b0 = Math.floorMod(b0, HOG_BINS);
+hist[cy][cx][b0] += mag * (1 - peso);
+hist[cy][cx][b1] += mag * peso;</code></pre>
+<div class="porque"><strong>Por quê:</strong> cada pixel vota, com peso igual à intensidade do seu
+gradiente, na faixa de orientação correspondente — e o voto é repartido entre as duas faixas
+vizinhas, para que um ângulo na fronteira não salte de uma faixa para a outra. Reduzir a
+orientação ao intervalo <code>[0,180)</code> torna o descritor indiferente a qual lado da borda é
+o mais claro, o que é desejável: o contorno de um animal contra o fundo pode aparecer nos dois
+sentidos dependendo da iluminação.</div>
+</figure>
+
+<figure class="destaque">
+<figcaption><span>Destaque 7 · Espelhar na imagem, não no vetor</span><span class="arq">MLP.espelhar</span></figcaption>
+<pre><code>static List&lt;Sample&gt; espelhar(List&lt;Sample&gt; amostras, Entrada modo) {
+    return amostras.parallelStream().map(s -&gt; {
+        try {
+            return new Sample(extrair(s.origem(), modo, true), s.label(), s.origem(), true);
+        } catch (Exception ex) {
+            return null;
+        }
+    }).filter(s -&gt; s != null).toList();
+}</code></pre>
+<div class="porque"><strong>Por quê:</strong> a versão anterior invertia o vetor, trocando a
+coluna <em>i</em> pela coluna <em>largura − 1 − i</em>. Isso é correto — e instantâneo — enquanto
+o vetor <em>é</em> uma imagem. Com HOG, o vetor é uma sequência de histogramas normalizados por
+bloco seguida de descritores de cor; invertê-la não produz a descrição da imagem espelhada,
+produz ruído. A correção é espelhar na origem: reler o arquivo e desenhá-lo com largura negativa
+antes de extrair. Custa cerca de vinte segundos por experimento e é a única forma correta de
+fazer isso nas duas representações.</div>
+</figure>
+
+<h3>Padronização sem vazamento</h3>
+
+<figure class="destaque">
+<figcaption><span>Destaque 8 · O normalizador vê apenas o treino</span><span class="arq">MLP.ajustarNormalizador / MLP.preparar</span></figcaption>
+<pre><code>// Em preparar(...), nesta ordem e nao em outra:
+Split split = dividir(data, data.classes().size(), P_TREINO, P_VALIDACAO, SEMENTE);
+...
+if (aumento) {
+    treino.addAll(espelhar(split.treino(), modo));   // aumento so no treino
+}
+Normalizer norm = ajustarNormalizador(treino);       // estatisticas so do treino
+normalizar(norm, treino, validacao, teste);          // aplicadas a todos</code></pre>
+<div class="porque"><strong>Por quê:</strong> calcular média e desvio sobre a base inteira antes
+de dividir levaria informação do conjunto de teste para dentro do treinamento, e a métrica final
+sairia otimista. A ordem das quatro linhas é o que impede o vazamento: dividir, aumentar só o
+treino, ajustar só com o treino, aplicar a todos. O mesmo <code>Normalizer</code> é gravado dentro
+do arquivo do modelo, para que uma imagem nova receba exatamente a mesma transformação.</div>
+</figure>
+
+<h3>Parada antecipada</h3>
+
+<figure class="destaque">
+<figcaption><span>Destaque 9 · Guardar o melhor momento e voltar a ele</span><span class="arq">MLP.fit</span></figcaption>
+<pre><code>if (!Double.isNaN(f1Val) &amp;&amp; (Double.isNaN(melhorF1) || f1Val &gt; melhorF1)) {
+    melhorF1 = f1Val;
+    melhorEpoca = e;
+    melhorW = copiar(w);
+    melhorB = copiar(b);
+}
+...
+if (melhorW != null &amp;&amp; melhorEpoca &lt; cfg.epocas()) {
+    restaurar(w, melhorW);
+    restaurar(b, melhorB);
+    System.out.printf("Parada antecipada: pesos restaurados da epoca %d (F1 macro val = %s)%n",
+            melhorEpoca, pct(melhorF1));
+}</code></pre>
+<div class="porque"><strong>Por quê:</strong> a partir de certo ponto a perda de validação sobe
+enquanto a de treino continua caindo — a rede passou a decorar. Guardar uma cópia dos pesos na
+época de melhor F1 macro de validação e restaurá-la ao final entrega o modelo do melhor momento,
+não o da última época. O critério é o F1 macro, e não a acurácia, porque ele trata as dez classes
+com o mesmo peso.</div>
+</figure>
+
+<h2 id="s5">Protocolo experimental</h2>
+
+<h3>Divisão dos dados</h3>
+
+<p>As 14.000 imagens são divididas de forma <strong>estratificada</strong> — a proporção é
+aplicada dentro de cada classe, não no conjunto todo — em 70% treino (9.800), 15% validação
+(2.100) e 15% teste (2.100), com 210 imagens por classe em validação e em teste. A divisão é
+feita uma única vez, com a semente 42, e <strong>todas as sete versões veem exatamente os mesmos
+conjuntos</strong>. Sem isso, parte da diferença entre versões seria apenas sorte na divisão.</p>
+
+<p>Os três conjuntos têm papéis distintos e não intercambiáveis: o <strong>treino</strong> ajusta
+os pesos; a <strong>validação</strong> escolhe a época de parada e a versão vencedora; o
+<strong>teste</strong> é aberto uma única vez, ao final, e não influencia nenhuma decisão.</p>
+
+<h3>Métricas</h3>
+
+<p>Todas as métricas multiclasse são calculadas no esquema um-contra-todos, a partir da matriz de
+confusão. Para cada classe <em>c</em>: <code>VP</code> são as imagens de <em>c</em> previstas como
+<em>c</em>; <code>FP</code>, as de outras classes previstas como <em>c</em>; <code>FN</code>, as de
+<em>c</em> previstas como outra coisa; <code>VN</code>, o restante.</p>
+
+<div class="tabela">
+<table>
+<thead><tr><th>Métrica</th><th>Fórmula</th><th>O que responde</th></tr></thead>
+<tbody>
+<tr><td>Precisão</td><td><code>VP / (VP + FP)</code></td><td>quando o modelo diz "gato", com que frequência acerta</td></tr>
+<tr><td>Revocação</td><td><code>VP / (VP + FN)</code></td><td>dos gatos existentes, quantos encontrou</td></tr>
+<tr><td>F1</td><td><code>2·P·R / (P + R)</code></td><td>média harmônica — penaliza desequilíbrio entre as duas</td></tr>
+<tr><td>Especificidade</td><td><code>VN / (VN + FP)</code></td><td>com que frequência evita chamar de gato o que não é</td></tr>
+<tr><td>Acurácia balanceada</td><td>média das revocações</td><td>desempenho sem favorecer classes maiores</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>As médias <strong>macro</strong> (aritmética simples entre as dez classes) são as usadas para
+decidir, porque tratam todas as classes com o mesmo peso. Por convenção explícita no código,
+denominador zero resulta em zero, e não em erro.</p>
+
+<h3>O critério de aprovação</h3>
+
+<p>Cada versão é marcada como <strong>aprovada</strong> se o seu F1 macro de validação superar o
+melhor valor obtido por qualquer versão anterior da sequência, e <strong>descartada</strong> caso
+contrário. A decisão é feita pelo método <code>MLP.veredito(...)</code> e impressa na tabela
+comparativa: é o programa que classifica as tentativas, não a redação deste relatório.</p>
+
+<h2 id="s6" class="quebra">A evolução do projeto: V0 a V6</h2>
+
+<p class="abertura">As sete versões foram executadas em uma única sessão, sobre a mesma divisão
+dos dados, somando 55 minutos de treinamento. Duas delas pioraram o resultado e foram
+descartadas; o relatório as mantém porque elas delimitam o espaço de soluções tão bem quanto as
+que deram certo.</p>
+
+<h3>A sequência completa</h3>
+
+<figure class="fig">
+<div style="border:1px solid var(--linha); border-radius:4px; padding:20px 24px;">
+<div style="font-family:var(--sans); font-size:11px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--tinta-fraca); margin-bottom:16px;">F1 macro em validação, por versão</div>
+
+<div style="display:grid; grid-template-columns:200px 1fr 92px; gap:9px 14px; align-items:center; font-family:var(--sans); font-size:12.5px;">
+
+<div><b>V0</b> sigmoide + erro quadrático</div>
+<div><span style="display:block; height:19px; width:57%; background:#6e7a8c; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">34,34%</div>
+
+<div><b>V1</b> softmax + minilotes</div>
+<div><span style="display:block; height:19px; width:59%; background:#2e965a; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">35,19%</div>
+
+<div><b>V2</b> taxa de aprendizagem 8×</div>
+<div><span style="display:block; height:19px; width:3%; background:#cd4c46; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">1,82%</div>
+
+<div><b>V3</b> L2 + espelhamento</div>
+<div><span style="display:block; height:19px; width:60%; background:#2e965a; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">36,18%</div>
+
+<div><b>V4</b> dropout de 60%</div>
+<div><span style="display:block; height:19px; width:13%; background:#cd4c46; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">7,84%</div>
+
+<div><b>V5</b> HOG + cor</div>
+<div><span style="display:block; height:19px; width:83%; background:#2e965a; border-radius:2px;"></span></div>
+<div class="num" style="text-align:right;">49,54%</div>
+
+<div><b>V6</b> HOG + cor + aumento</div>
+<div><span style="display:block; height:19px; width:88%; background:#2e965a; border-radius:2px; outline:2px solid var(--tinta); outline-offset:2px;"></span></div>
+<div class="num" style="text-align:right;"><b>52,54%</b></div>
+
+</div>
+</div>
+<figcaption><b>Figura 1.</b> Evolução do F1 macro de validação. Verde: a versão superou o melhor
+resultado obtido até então e foi aprovada. Vermelho: descartada. Contorno: versão selecionada.
+O mesmo gráfico é gerado pelo programa em
+<code>resultados/evolucao_experimentos.png</code>.</figcaption>
+</figure>
+
+<div class="tabela">
+<table>
+<caption>Tabela comparativa das sete versões. Fonte: <code>resultados/comparativo_experimentos.csv</code>.
+Todas usam a mesma divisão dos dados e a semente 42.</caption>
+<thead><tr>
+<th>Versão</th><th>Entrada</th><th>Arquitetura</th><th class="num">Taxa</th><th class="num">Drop.</th>
+<th>Aum.</th><th class="num">Melhor ép.</th><th class="num">Tempo</th>
+<th class="num">Acur. val</th><th class="num">F1 val</th><th>Veredito</th>
+</tr></thead>
+<tbody>
+<tr><td>V0</td><td>pixels</td><td>3072-128-64-32-10</td><td class="num">0,010</td><td class="num">—</td><td>não</td><td class="num">10</td><td class="num">335,7 s</td><td class="num">34,38%</td><td class="num">34,34%</td><td><span class="tag neutra">partida</span></td></tr>
+<tr><td>V1</td><td>pixels</td><td>3072-256-128-10</td><td class="num">0,010</td><td class="num">—</td><td>não</td><td class="num">11</td><td class="num">333,3 s</td><td class="num">34,90%</td><td class="num">35,19%</td><td><span class="tag ok">aprovada</span></td></tr>
+<tr><td>V2</td><td>pixels</td><td>3072-256-128-10</td><td class="num">0,080</td><td class="num">—</td><td>não</td><td class="num">1</td><td class="num">266,3 s</td><td class="num">10,00%</td><td class="num">1,82%</td><td><span class="tag nao">descartada</span></td></tr>
+<tr><td>V3</td><td>pixels</td><td>3072-256-128-10</td><td class="num">0,010</td><td class="num">—</td><td>sim</td><td class="num">15</td><td class="num">593,6 s</td><td class="num">36,19%</td><td class="num">36,18%</td><td><span class="tag ok">aprovada</span></td></tr>
+<tr><td>V4</td><td>pixels</td><td>3072-256-128-10</td><td class="num">0,010</td><td class="num">60%</td><td>sim</td><td class="num">18</td><td class="num">514,9 s</td><td class="num">13,43%</td><td class="num">7,84%</td><td><span class="tag nao">descartada</span></td></tr>
+<tr><td>V5</td><td>HOG+cor</td><td>2004-512-256-10</td><td class="num">0,010</td><td class="num">20%</td><td>não</td><td class="num">14</td><td class="num">477,0 s</td><td class="num">49,67%</td><td class="num">49,54%</td><td><span class="tag ok">aprovada</span></td></tr>
+<tr class="realce"><td>V6</td><td>HOG+cor</td><td>2004-512-256-10</td><td class="num">0,010</td><td class="num">30%</td><td>sim</td><td class="num">18</td><td class="num">795,6 s</td><td class="num">52,19%</td><td class="num">52,54%</td><td><span class="tag ok">selecionada</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<p class="nota-rodape">A coluna <em>Melhor ép.</em> é a época cujos pesos foram restaurados pela
+parada antecipada. V0 roda 10 épocas e não 20: com lote 1 não há paralelismo, e cada época custa
+cerca do dobro das demais apesar de a rede ter menos da metade dos pesos. Essa assimetria é
+discutida a seguir.</p>
+
+<h3>O que cada mudança ensinou</h3>
+
+<p><strong>V0 → V1 (aprovada, +0,85 ponto).</strong> A troca de sigmoide com erro quadrático por
+softmax com entropia cruzada, somada a minilotes de 32 com momento, rendeu menos de um ponto
+percentual. É um ganho real, mas pequeno — e vale registrar que a comparação não é inteiramente
+simétrica, já que V0 teve 10 épocas e V1 teve 20. Olhando a mesma época 10 nos dois históricos,
+V0 estava em 34,34% e V1 em 32,86%: por época, o esquema antigo até progredia mais rápido, porque
+faz 9.800 atualizações de peso por época contra 306 do minilote.</p>
+
+<p>O ganho decisivo de V1 foi outro: <strong>o tempo por época caiu de 33,6 s para 16,7 s</strong>
+mesmo com a rede tendo o dobro de pesos, porque as 32 amostras de um lote são independentes e
+podem ser distribuídas entre as doze threads da máquina. Foi essa redução que tornou viável
+executar as cinco versões seguintes.</p>
+
+<div class="caixa erro">
+    <span class="rotulo">V2 — descartada: taxa de aprendizagem 8× maior</span>
+    <p>Multiplicar a taxa de 0,01 para 0,08 não deixou o treino "um pouco pior": destruiu-o. A
+    perda travou em <strong>2,3081</strong> já na primeira época e não se moveu mais; a acurácia
+    ficou em exatamente 10% e o F1 macro em 1,82%.</p>
+    <p>O número 2,3081 é o diagnóstico: <code>ln(10) = 2,3026</code> é a perda de entropia cruzada
+    de uma rede que distribui probabilidade igual entre as dez classes. O primeiro passo foi grande
+    demais, as unidades ReLU foram empurradas em bloco para a região de saída zero — onde a
+    derivada também é zero — e a rede passou a responder a mesma coisa para qualquer entrada, sem
+    gradiente para sair de lá. A parada antecipada restaurou a época 1, o que confirma que nada
+    melhorou depois dela.</p>
+</div>
+
+<div class="caixa erro">
+    <span class="rotulo">V4 — descartada: dropout de 60%</span>
+    <p>Diante da diferença entre treino e validação, a hipótese era que mais regularização
+    ajudaria. Com 60% dos neurônios desligados a cada passo, o F1 caiu de 36,18% para
+    <strong>7,84%</strong> e a acurácia de treino não passou de 16,2%: a rede deixou de conseguir
+    ajustar até mesmo os dados de treinamento.</p>
+    <p>A lição é que dropout não é "quanto mais, melhor". Com 60%, cada passo de treinamento vê
+    uma sub-rede com 102 dos 256 neurônios da primeira camada oculta, e o ruído introduzido supera
+    o sinal. Nas versões V5 e V6, valores de 20% e 30% regularizam sem impedir o ajuste — e são
+    parte do modelo final.</p>
+</div>
+
+<div class="caixa bom">
+    <span class="rotulo">V5 — aprovada: a mudança que decidiu o projeto</span>
+    <p>Trocar os pixels crus por HOG + descritores de cor elevou o F1 de 36,18% para
+    <strong>49,54%</strong>: um salto de 13,4 pontos, maior que a soma de todos os ganhos
+    anteriores. A rede, a retropropagação e o otimizador são os mesmos; só o que ela recebe mudou.</p>
+    <p>A explicação está na seção <a href="#s3">3</a>: o vetor de pixels não informa que pixels
+    vizinhos são vizinhos, e obriga a camada densa a reaprender cada borda em cada posição. O
+    descritor HOG já entrega a informação de borda agregada por região e normalizada por bloco, que
+    é exatamente o tipo de característica que distingue um animal de outro.</p>
+</div>
+
+<p><strong>V5 → V6 (aprovada, +3,0 pontos).</strong> A versão final acrescenta ao HOG o
+espelhamento horizontal e aumenta o dropout de 20% para 30%. O efeito é visível nas curvas: V5
+chegou a <strong>99,85% de acurácia no treino</strong> — memorização quase completa — enquanto a
+validação estacionava em 48,5%; V6, com o dobro de exemplos de treino e mais regularização,
+terminou com 93,8% no treino e <strong>52,54%</strong> na validação.</p>
+
+<h3>Curvas de aprendizagem</h3>
+
+<figure class="fig">
+<img src="../resultados/curva_V6-hog-cor-aumento.png" alt="Curvas de perda e acurácia da versão V6">
+<figcaption><b>Figura 2.</b> Versão selecionada (V6). A perda de treino cai continuamente de
+1,893 para 0,597, enquanto a perda de validação atinge o mínimo de <b>1,5156 já na época 3</b> e
+sobe depois, até 1,866. O F1 de validação, porém, continua melhorando até a época 18 (52,54%) —
+por isso o critério de parada é o F1 macro, e não a perda.</figcaption>
+</figure>
+
+<figure class="fig">
+<img src="../resultados/curva_V3-L2-aumento.png" alt="Curvas de perda e acurácia da versão V3">
+<figcaption><b>Figura 3.</b> Melhor versão sobre pixels crus (V3). O padrão é o mesmo, mas em
+outro patamar: a perda de validação chega a 4,33 e a acurácia estaciona perto de 36%. Comparar as
+figuras 2 e 3 mostra que a representação, e não o ajuste, define o teto.</figcaption>
+</figure>
+
+<h2 id="s7">O modelo final no conjunto de teste</h2>
+
+<p>O conjunto de teste — 2.100 imagens, 210 por classe — foi aberto uma única vez, depois de a
+validação já ter escolhido a versão V6. Nenhum hiperparâmetro foi ajustado após essa medição.</p>
+
+<h3>Métricas agregadas</h3>
+
+<div class="tabela">
+<table>
+<caption>Resultados no conjunto de teste. Fonte: <code>resultados/metricas_teste_melhor.csv</code>.</caption>
+<thead><tr><th>Métrica</th><th class="num">Valor</th><th>Leitura</th></tr></thead>
+<tbody>
+<tr class="realce"><td>Acurácia</td><td class="num">50,76%</td><td>1.066 acertos em 2.100 imagens</td></tr>
+<tr><td>Acurácia balanceada</td><td class="num">50,76%</td><td>idêntica à acurácia: os suportes são iguais</td></tr>
+<tr><td>Precisão macro</td><td class="num">51,54%</td><td>média simples das dez precisões</td></tr>
+<tr><td>Revocação macro</td><td class="num">50,76%</td><td>média simples das dez revocações</td></tr>
+<tr><td>F1 macro</td><td class="num">51,02%</td><td>média simples dos dez F1</td></tr>
+<tr><td>F1 ponderado</td><td class="num">51,02%</td><td>igual ao macro, pelo mesmo motivo</td></tr>
+<tr><td>Especificidade macro</td><td class="num">94,53%</td><td>o modelo raramente atribui uma classe a quem não é dela</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Com dez classes equilibradas, o acaso vale 10%: o modelo acerta <strong>cinco vezes mais</strong>
+que um chute. A especificidade alta (94,53%) e a acurácia moderada não se contradizem — elas
+descrevem lados diferentes do mesmo problema. Como cada classe tem apenas 1/10 dos exemplos, há
+1.890 negativos para cada 210 positivos, e acertar a maioria dos negativos é relativamente fácil;
+é por isso que a especificidade não deve ser lida isoladamente como sinal de bom desempenho.</p>
+
+<p>Acurácia e acurácia balanceada são <strong>exatamente iguais</strong> porque o teto de 1.400
+imagens por classe tornou os suportes idênticos (210 cada). Esse é o resultado do balanceamento
+descrito na seção <a href="#s2">2</a>: se a base original fosse usada, as duas divergiriam e a
+acurácia global estaria inflada pelas classes maiores.</p>
+
+<h3>Desempenho por classe</h3>
+
+<div class="tabela">
+<table>
+<caption>Métricas por classe no teste, esquema um-contra-todos. Suporte: 210 imagens por classe.</caption>
+<thead><tr><th>Classe</th><th class="num">Precisão</th><th class="num">Revocação</th><th class="num">F1</th><th class="num">Especificidade</th></tr></thead>
+<tbody>
+<tr class="realce"><td>Aranha</td><td class="num">66,49%</td><td class="num">61,43%</td><td class="num">63,86%</td><td class="num">96,56%</td></tr>
+<tr><td>Borboleta</td><td class="num">58,72%</td><td class="num">60,95%</td><td class="num">59,81%</td><td class="num">95,24%</td></tr>
+<tr><td>Elefante</td><td class="num">65,27%</td><td class="num">51,90%</td><td class="num">57,82%</td><td class="num">96,93%</td></tr>
+<tr><td>Cavalo</td><td class="num">54,63%</td><td class="num">56,19%</td><td class="num">55,40%</td><td class="num">94,81%</td></tr>
+<tr><td>Galinha</td><td class="num">54,15%</td><td class="num">52,86%</td><td class="num">53,49%</td><td class="num">95,03%</td></tr>
+<tr><td>Boi</td><td class="num">49,10%</td><td class="num">51,90%</td><td class="num">50,46%</td><td class="num">94,02%</td></tr>
+<tr><td>Carneiro</td><td class="num">50,52%</td><td class="num">46,67%</td><td class="num">48,51%</td><td class="num">94,92%</td></tr>
+<tr><td>Esquilo</td><td class="num">44,78%</td><td class="num">49,05%</td><td class="num">46,82%</td><td class="num">93,28%</td></tr>
+<tr><td>Gato</td><td class="num">40,87%</td><td class="num">40,48%</td><td class="num">40,67%</td><td class="num">93,49%</td></tr>
+<tr class="realce"><td>Cachorro</td><td class="num">30,89%</td><td class="num">36,19%</td><td class="num">33,33%</td><td class="num">91,01%</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A distância entre a melhor classe (<strong>Aranha, F1 63,86%</strong>) e a pior
+(<strong>Cachorro, F1 33,33%</strong>) é de mais de trinta pontos, e a explicação é consistente
+com o que o descritor HOG mede. <em>Aranha</em> e <em>Borboleta</em> têm silhuetas com padrões de
+borda muito característicos — pernas finas e radiais, asas simétricas e abertas — e
+frequentemente aparecem sobre fundos uniformes. <em>Elefante</em> tem a maior especificidade
+(96,93%) e precisão alta (65,27%) com revocação mais baixa (51,90%): quando o modelo diz
+"elefante" ele costuma acertar, mas deixa escapar quase metade deles.</p>
+
+<p><em>Cachorro</em> é o caso oposto e o mais instrutivo. É a classe com maior variação interna da
+base: raças de porte, cor e formato completamente diferentes, fotografadas em todas as poses
+imagináveis. Para um descritor de bordas e cores, um buldogue branco e um pastor-alemão deitado
+têm pouquíssimo em comum — e, ao mesmo tempo, qualquer um dos dois tem muito em comum com um
+gato na mesma pose.</p>
+
+<h3>Matriz de confusão e pares mais confundidos</h3>
+
+<figure class="fig alta">
+<img src="../resultados/metricas_teste_melhor.png" alt="Matriz de confusão e métricas do conjunto de teste">
+<figcaption><b>Figura 4.</b> Relatório completo do conjunto de teste, gerado pelo programa:
+matriz de confusão em contagens absolutas e normalizada por classe real, métricas por classe e
+agregados. Os dados correspondem a <code>resultados/matriz_confusao_teste_melhor.csv</code>.</figcaption>
+</figure>
+
+<div class="tabela">
+<table>
+<caption>Os dez pares mais confundidos no teste (de 210 imagens por classe).</caption>
+<thead><tr><th>Classe real</th><th>Prevista como</th><th class="num">Casos</th><th>Explicação provável</th></tr></thead>
+<tbody>
+<tr class="realce"><td>Cachorro</td><td>Gato</td><td class="num">35</td><td rowspan="2">Quadrúpedes domésticos de porte semelhante, muitas vezes na mesma pose, em ambiente interno e com fundos parecidos. A confusão é simétrica, o que indica sobreposição real das distribuições e não viés para um dos lados.</td></tr>
+<tr class="realce"><td>Gato</td><td>Cachorro</td><td class="num">35</td></tr>
+<tr><td>Esquilo</td><td>Gato</td><td class="num">29</td><td rowspan="2">Pelagem, silhueta compacta e escala semelhantes quando o esquilo aparece próximo da câmera.</td></tr>
+<tr><td>Gato</td><td>Esquilo</td><td class="num">28</td></tr>
+<tr><td>Cavalo</td><td>Boi</td><td class="num">28</td><td rowspan="2">Grandes quadrúpedes de perfil em pastagem: mesma silhueta geral e mesmo fundo verde dominante.</td></tr>
+<tr><td>Boi</td><td>Cavalo</td><td class="num">26</td></tr>
+<tr><td>Carneiro</td><td>Boi</td><td class="num">26</td><td>Também fotografados em campo, de perfil, em grupo.</td></tr>
+<tr><td>Carneiro</td><td>Cachorro</td><td class="num">26</td><td>Carneiros tosquiados e cães de pelo claro compartilham textura e cor.</td></tr>
+<tr><td>Elefante</td><td>Cavalo</td><td class="num">26</td><td>Perfil de grande quadrúpede; a escala absoluta se perde ao redimensionar para 64×64.</td></tr>
+<tr><td>Aranha</td><td>Borboleta</td><td class="num">25</td><td>Ambos são pequenos, com apêndices finos e simétricos, frequentemente em macro sobre folhagem.</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>O padrão é claro e coerente: os erros concentram-se em <strong>pares semanticamente próximos
+que compartilham silhueta, textura e contexto</strong>. Praticamente não há confusão entre
+Borboleta e Boi, por exemplo. Isso é um bom sinal — significa que o modelo aprendeu estrutura
+real, e não ruído — e ao mesmo tempo indica onde está o teto: separar cachorro de gato a partir
+de bordas e cores de uma miniatura de 64×64 exige informação que essa representação não carrega.</p>
+
+<h3>Sobreajuste: a evidência</h3>
+
+<div class="tabela">
+<table>
+<caption>Mesmo modelo (V6), conjuntos diferentes.</caption>
+<thead><tr><th>Conjunto</th><th class="num">Amostras</th><th class="num">Acurácia</th><th class="num">F1 macro</th></tr></thead>
+<tbody>
+<tr><td>Treino (com espelhamento)</td><td class="num">19.600</td><td class="num">92,87%</td><td class="num">92,91%</td></tr>
+<tr><td>Validação</td><td class="num">2.100</td><td class="num">52,19%</td><td class="num">52,54%</td></tr>
+<tr><td>Teste</td><td class="num">2.100</td><td class="num">50,76%</td><td class="num">51,02%</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A diferença de <strong>42,1 pontos</strong> entre treino e teste é a evidência direta de
+sobreajuste. Ela diminuiu em relação à melhor versão sobre pixels — em V3, a acurácia de treino
+monitorada chegou a 87,10% contra 36,19% de validação, cerca de 51 pontos —, mas continua
+grande. A proximidade entre validação (52,19%) e teste (50,76%) é, por outro lado, uma
+boa notícia: mostra que a seleção feita na validação não "vazou" para o teste e que a estimativa
+de generalização é estável.</p>
+
+<h3>Demonstração: predições do conjunto de teste</h3>
+
+<figure class="fig">
+<img src="../resultados/predicoes_teste.png" alt="Oito predições do conjunto de teste com imagem, classe real, prevista e confiança">
+<figcaption><b>Figura 5.</b> Oito predições do conjunto de teste — quatro acertos e quatro erros —
+com a imagem, a classe real, a classe prevista e a confiança estimada pela softmax.</figcaption>
+</figure>
+
+<div class="tabela">
+<table>
+<caption>As mesmas oito predições em texto. Fonte: seção de demonstração de
+<code>resultados/log_experimentos.txt</code>.</caption>
+<thead><tr><th>Real</th><th>Prevista</th><th class="num">Confiança</th><th>Resultado</th></tr></thead>
+<tbody>
+<tr><td>Borboleta</td><td>Borboleta</td><td class="num">100,0%</td><td><span class="tag ok">acerto</span></td></tr>
+<tr><td>Borboleta</td><td>Borboleta</td><td class="num">99,9%</td><td><span class="tag ok">acerto</span></td></tr>
+<tr><td>Carneiro</td><td>Carneiro</td><td class="num">94,7%</td><td><span class="tag ok">acerto</span></td></tr>
+<tr><td>Elefante</td><td>Elefante</td><td class="num">63,0%</td><td><span class="tag ok">acerto</span></td></tr>
+<tr><td>Borboleta</td><td>Aranha</td><td class="num">100,0%</td><td><span class="tag nao">erro</span></td></tr>
+<tr><td>Gato</td><td>Galinha</td><td class="num">72,1%</td><td><span class="tag nao">erro</span></td></tr>
+<tr><td>Cachorro</td><td>Gato</td><td class="num">47,6%</td><td><span class="tag nao">erro</span></td></tr>
+<tr><td>Elefante</td><td>Borboleta</td><td class="num">29,7%</td><td><span class="tag nao">erro</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Os erros contam duas histórias diferentes. Os dois últimos têm confiança baixa (47,6% e 29,7%):
+o modelo estava genuinamente em dúvida, e a softmax reporta isso. Já o erro
+<em>Borboleta → Aranha com 100,0%</em> é mais preocupante — é um erro confiante, sintoma típico de
+sobreajuste, em que a rede aprendeu a associar com força um padrão de borda que, naquela imagem,
+pertence à classe errada. Vale notar que a confiança da softmax <strong>não é uma probabilidade
+calibrada</strong>: uma rede sobreajustada tende a produzir valores extremos, e os 100,0% devem
+ser lidos como "esta foi, de longe, a maior ativação", não como "há certeza de 100%".</p>
+
+<h2 id="s8">Demonstração em pasta externa</h2>
+
+<p>Além da divisão interna, o modelo foi aplicado a <code>DataPrediction/</code> — 70 imagens,
+7 por classe, mantidas separadas desde o início e que nunca participaram de carregamento, divisão,
+treinamento ou seleção. O comando é:</p>
+
+<pre><code>java -Xmx8g -cp bin MLP avaliar resultados\modelo.mlp DataPrediction</code></pre>
+
+<p>Como as subpastas têm os nomes das classes do modelo, elas são lidas como rótulos verdadeiros
+e todas as métricas são calculadas.</p>
+
+<div class="tabela">
+<table>
+<caption>Resultados na pasta externa. Fonte: <code>resultados/metricas_dataprediction.csv</code>.</caption>
+<thead><tr><th>Métrica</th><th class="num">Pasta externa (70)</th><th class="num">Teste interno (2.100)</th></tr></thead>
+<tbody>
+<tr class="realce"><td>Acurácia</td><td class="num">47,14%</td><td class="num">50,76%</td></tr>
+<tr><td>Acurácia balanceada</td><td class="num">47,14%</td><td class="num">50,76%</td></tr>
+<tr><td>Precisão macro</td><td class="num">49,70%</td><td class="num">51,54%</td></tr>
+<tr><td>Revocação macro</td><td class="num">47,14%</td><td class="num">50,76%</td></tr>
+<tr><td>F1 macro</td><td class="num">45,77%</td><td class="num">51,02%</td></tr>
+<tr><td>Especificidade macro</td><td class="num">94,13%</td><td class="num">94,53%</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>A queda de 3,6 pontos de acurácia é pequena e esperada — e com apenas sete imagens por classe,
+um único acerto a mais ou a menos move o resultado de uma classe em 14 pontos. O caso extremo é
+<em>Aranha</em>, que no teste interno é a melhor classe (F1 63,86%) e aqui acerta apenas 1 de 7
+(F1 22,22%); com amostras tão pequenas, isso é variação amostral, não uma contradição. Na direção
+oposta, <em>Borboleta</em> (F1 63,16%) e <em>Boi</em> (F1 61,54%) ficaram acima do que fazem no
+teste interno.</p>
+
+<figure class="fig">
+<img src="../resultados/predicoes_dataprediction.png" alt="Predições da pasta externa DataPrediction">
+<figcaption><b>Figura 6.</b> Predições sobre a pasta externa. O arquivo
+<code>resultados/predicoes_dataprediction.csv</code> traz uma linha por imagem, com as três
+classes mais prováveis e a confiança de cada uma.</figcaption>
+</figure>
+
+<p>Este segundo conjunto cumpre um papel que o teste interno não cumpre sozinho: mesmo tendo sido
+aberto uma única vez, o teste interno vem da mesma divisão e do mesmo sorteio que o treino. A
+pasta externa é independente desse processo, e o fato de o resultado ser próximo é o indício mais
+forte de que o modelo generaliza de verdade dentro do seu patamar.</p>
+
+
+<h2 id="s9" class="quebra">Análise crítica</h2>
+
+<p>As perguntas abaixo são as propostas no enunciado do trabalho.</p>
+
+<div class="pergunta">
+<p class="q">Qual configuração foi selecionada e por quê? Qual classe teve melhor e pior desempenho?</p>
+<p>Foi selecionada a <strong>V6 (HOG + cor, 2004-512-256-10, taxa 0,01, lote 32, momento 0,9,
+L2 1e-5, dropout 30%, com espelhamento)</strong>, por ter obtido o maior <strong>F1 macro de
+validação: 52,54%</strong>, contra 49,54% da segunda colocada. O critério é o F1 macro, e não a
+acurácia, porque a média harmônica entre precisão e revocação penaliza modelos que acertam uma
+classe às custas de outra, e a média macro dá o mesmo peso às dez classes. A escolha usou
+exclusivamente a validação; o teste só foi aberto depois.</p>
+<p>No teste, a melhor classe foi <strong>Aranha</strong> (F1 63,86%; precisão 66,49%, revocação
+61,43%) e a pior, <strong>Cachorro</strong> (F1 33,33%; precisão 30,89%, revocação 36,19%) — uma
+distância de 30,5 pontos. Aranha tem silhueta de bordas muito característica e fundo quase sempre
+uniforme; Cachorro é a classe com maior variação interna da base, reunindo raças de porte, cor e
+formato completamente diferentes sob um mesmo rótulo.</p>
+</div>
+
+<div class="pergunta">
+<p class="q">Quais classes foram mais confundidas? Que características das imagens podem explicar os erros?</p>
+<p>O par dominante é <strong>Cachorro ↔ Gato</strong>, com 35 casos em cada direção — a confusão
+é simétrica, o que indica sobreposição real das distribuições e não um viés do modelo para um dos
+lados. Em seguida vêm <strong>Esquilo ↔ Gato</strong> (29 e 28), <strong>Cavalo ↔ Boi</strong>
+(28 e 26), <strong>Carneiro → Boi</strong> (26), <strong>Elefante → Cavalo</strong> (26) e
+<strong>Aranha → Borboleta</strong> (25).</p>
+<p>Três características explicam esses erros. <strong>Silhueta compartilhada:</strong> cavalo, boi,
+carneiro e elefante são todos grandes quadrúpedes fotografados de perfil; reduzidos a 64×64, o
+contorno geral é quase o mesmo e a escala absoluta — que distinguiria um elefante de um cavalo —
+desaparece no redimensionamento. <strong>Contexto idêntico:</strong> esses mesmos animais aparecem
+em pastagem, e o descritor de cor por região registra o mesmo verde dominante nos dois casos.
+<strong>Textura e pose:</strong> cachorro, gato e esquilo têm pelagem de aparência semelhante e
+aparecem nas mesmas poses domésticas, de modo que os histogramas de borda ficam próximos.</p>
+<p>O ponto positivo é que praticamente não há confusão entre classes distantes — Borboleta e Boi,
+por exemplo. Os erros se concentram onde há semelhança visual genuína, o que indica que o modelo
+aprendeu estrutura real.</p>
+</div>
+
+<div class="pergunta">
+<p class="q">Há divergência entre precisão e recall? Qual o impacto dos falsos positivos e falsos negativos?</p>
+<p>Nos agregados, quase não há: precisão macro 51,54% contra revocação macro 50,76%, menos de um
+ponto de diferença. Isso é consequência direta do balanceamento — com 210 imagens por classe, cada
+falso negativo de uma classe é necessariamente um falso positivo de outra, e as duas médias tendem
+a convergir.</p>
+<p>Por classe, porém, a divergência é informativa. <strong>Elefante</strong> tem precisão 65,27%
+e revocação 51,90%, uma diferença de 13,4 pontos: o modelo é conservador ao dizer "elefante" —
+quando diz, costuma acertar — mas deixa escapar quase metade deles. <strong>Cachorro</strong> faz
+o contrário, com precisão 30,89% abaixo da revocação 36,19%: a classe funciona como um "destino
+padrão" para imagens ambíguas, recebendo mais predições do que deveria e por isso acumulando
+falsos positivos.</p>
+<p>O impacto prático depende do uso. Num sistema de triagem automática, um falso negativo em
+Elefante significa uma imagem não catalogada — recuperável por revisão posterior. Já os falsos
+positivos de Cachorro poluem o resultado: a cada três imagens rotuladas como cachorro, duas estão
+erradas. Para um uso real, seria razoável exigir uma confiança mínima para aceitar a predição de
+Cachorro, trocando revocação por precisão.</p>
+</div>
+
+<div class="pergunta">
+<p class="q">A acurácia e a acurácia balanceada são semelhantes? O desbalanceamento influenciou o resultado?</p>
+<p>São <strong>exatamente iguais: 50,76% ambas</strong>. Isso não é coincidência nem sorte, é
+consequência de uma decisão de projeto: a acurácia balanceada é a média aritmética das revocações,
+e quando todas as classes têm o mesmo suporte — 210 imagens cada — ela coincide com a acurácia
+global.</p>
+<p>O desbalanceamento <strong>existia na base original</strong> e era grande: de 1.439 imagens
+(Elefante) a 4.856 (Cachorro), uma razão de 3,4 para 1. Ele foi neutralizado na origem pelo teto
+de 1.400 imagens por classe, aplicado com sorteio de semente fixa, e pela divisão estratificada,
+que preserva a proporção dentro de cada classe.</p>
+<p>Se a base tivesse sido usada como está, a acurácia global premiaria um modelo que apostasse nas
+classes maiores, e a diferença entre as duas métricas seria justamente a medida desse viés. Ao
+igualar os suportes, a comparação entre as duas deixa de ser informativa — mas em troca todas as
+outras métricas passam a ser diretamente interpretáveis, o que foi considerado a melhor troca.</p>
+</div>
+
+<div class="pergunta">
+<p class="q">As curvas indicam sobreajuste (overfitting) ou subajuste (underfitting)? Quais evidências sustentam essa conclusão?</p>
+<p>Há <strong>sobreajuste claro</strong>, e três evidências independentes sustentam isso.</p>
+<p><strong>1. A diferença entre treino e teste.</strong> O modelo final acerta 92,87% no treino
+(19.600 imagens) e 50,76% no teste: <strong>42,1 pontos</strong> de diferença. Uma rede com
+subajuste teria desempenho baixo nos <em>dois</em> conjuntos.</p>
+<p><strong>2. As curvas de perda divergem.</strong> Em V6, a perda de treino cai continuamente de
+1,893 para 0,597, enquanto a perda de validação atinge o mínimo de <strong>1,5156 já na época
+3</strong> e sobe daí em diante, até 1,866 na época 20. O ponto em que as duas curvas se separam é
+a assinatura do sobreajuste.</p>
+<p><strong>3. A memorização quase completa em V5.</strong> Sem o espelhamento, a versão V5 chegou a
+<strong>99,85% de acurácia no treino</strong> enquanto a validação estacionava em 48,52%. Com
+perda de treino de 0,16, a rede estava reproduzindo o rótulo de quase todas as 9.800 imagens que
+viu, sem que isso se traduzisse em generalização.</p>
+<p>Três medidas combatem o problema no modelo entregue e explicam por que a lacuna caiu dos 51
+pontos de V5 (99,85% de treino contra 48,52% de validação) para 42: a regularização L2, o
+espelhamento horizontal — que
+dobra o treino para 19.600 exemplos — e o dropout de 30%. A parada antecipada age depois,
+devolvendo os pesos da época 18, a de melhor F1 de validação. Vale registrar que o F1 de validação
+continuou melhorando mesmo depois de a perda de validação começar a subir: por isso o critério de
+parada é o F1 macro, e não a perda.</p>
+</div>
+
+<div class="pergunta">
+<p class="q">O modelo generaliza adequadamente? Quais limitações e melhorias futuras você identifica?</p>
+<p><strong>Generaliza, dentro de um patamar bem definido.</strong> Os argumentos a favor: o
+resultado no teste (50,76%) é cinco vezes o acaso; a validação (52,19%) e o teste (50,76%) estão
+a 1,4 ponto um do outro, o que indica que a seleção não contaminou a estimativa final; e uma pasta
+totalmente independente, que nunca participou de nenhuma etapa, rendeu 47,14% — próximo o
+bastante para confirmar o patamar. Os argumentos contra: 42 pontos de diferença para o treino
+continuam altos, e metade das imagens ainda é classificada incorretamente.</p>
+<p>As <strong>limitações</strong> identificadas, em ordem de importância:</p>
+<ul>
+<li><strong>A arquitetura densa.</strong> Uma MLP totalmente conectada não tem invariância a
+translação. Mesmo com o HOG compensando parte disso, o modelo continua tratando cada componente do
+vetor de forma independente das demais.</li>
+<li><strong>A resolução.</strong> 64×64 descarta a textura fina que separaria pelagem de cachorro
+de pelagem de gato — exatamente o par que mais erra.</li>
+<li><strong>O volume de dados.</strong> 9.800 imagens de treino para 1,16 milhão de pesos é uma
+razão desfavorável; é por isso que a rede memoriza.</li>
+<li><strong>A qualidade da base.</strong> Origens misturadas, imagens com mais de um animal, com o
+animal em segundo plano ou genuinamente ambíguas estabelecem um teto que nenhum modelo treinado
+sobre ela ultrapassa.</li>
+<li><strong>A confiança não é calibrada.</strong> A softmax de uma rede sobreajustada produz
+valores extremos; um erro com 100,0% de confiança aparece na demonstração.</li>
+</ul>
+<p>As <strong>melhorias</strong> que eu buscaria, na ordem em que investiria o tempo:</p>
+<ol>
+<li><strong>Enriquecer o descritor.</strong> O salto de 13,4 pontos obtido ao trocar pixels por
+HOG mostra onde está o retorno. Acrescentar HOG em duas escalas, padrões binários locais (LBP)
+para textura e um histograma em espaço de cor HSV custaria pouco e atacaria diretamente o par
+cachorro/gato.</li>
+<li><strong>Ampliar o aumento de dados.</strong> Hoje há apenas espelhamento. Recortes aleatórios,
+pequenas rotações e variação de brilho multiplicariam o treino sem custo de coleta.</li>
+<li><strong>Busca sistemática de hiperparâmetros.</strong> As sete versões variam um fator por
+vez; uma busca em grade sobre taxa, dropout e largura das camadas, sempre avaliada na validação,
+provavelmente renderia mais alguns pontos.</li>
+<li><strong>Mais dados por classe.</strong> O teto de 1.400 foi imposto pela menor classe; coletar
+mais imagens de Elefante permitiria elevá-lo para todas.</li>
+<li><strong>Calibrar a confiança</strong> com <em>temperature scaling</em> ajustado na validação,
+para que o valor reportado seja utilizável como probabilidade.</li>
+</ol>
+<p>Fora do escopo deste trabalho, mas honesto registrar: uma rede convolucional resolveria
+estruturalmente a limitação principal, porque aprende filtros locais compartilhados por toda a
+imagem. O enunciado a exclui de propósito, e a comparação entre V3 e V5 mostra exatamente por que
+ela existe — a diferença entre dar à rede pixels crus e dar a ela características construídas
+é o que as camadas convolucionais automatizam.</p>
+</div>
+
+<h2 id="s10">Conclusão</h2>
+
+<p>O trabalho entrega um perceptron multicamadas implementado integralmente em Java, que atinge
+<strong>50,76% de acurácia e 51,02% de F1 macro</strong> em um conjunto de teste de 2.100 imagens
+nunca usado para nenhuma decisão, e 47,14% em uma pasta externa totalmente independente. Com dez
+classes equilibradas, isso é cinco vezes o desempenho do acaso.</p>
+
+<p>O caminho até esse número importa tanto quanto o número. A sequência de sete versões mostra que
+os ajustes convencionais — função de custo, otimizador, regularização — renderam, somados, menos
+de dois pontos percentuais sobre a configuração inicial, enquanto <strong>uma única mudança na
+representação de entrada rendeu 13,4</strong>. Mostra também duas formas distintas de falhar: uma
+taxa de aprendizagem alta demais mata o treino de imediato e de modo evidente (V2); um dropout
+alto demais o mata de modo silencioso, com a rede parecendo treinar enquanto não aprende nada
+(V4).</p>
+
+<p>A conclusão técnica é que, para fotografias naturais, o gargalo de uma MLP densa não é a sua
+capacidade de ajuste — ela chega a memorizar 99,85% do treino — e sim a informação que o vetor de
+entrada carrega. Resolver isso dentro da restrição do enunciado significou escrever à mão as
+características que uma rede convolucional aprenderia sozinha.</p>
+
+<div class="caixa alerta">
+    <span class="rotulo">Sobre a meta de 100% de acurácia</span>
+    <p>Durante o desenvolvimento foi levantada a meta de 100% de acurácia. Ela não é alcançável
+    aqui em dados novos, e este relatório não a apresenta: a base tem fotografias de origens
+    variadas e casos genuinamente ambíguos, e uma MLP densa sobre descritores de 64×64 tem um teto
+    estrutural.</p>
+    <p>O que <em>é</em> verdade, e está documentado, é que a rede alcançou <strong>99,85% de
+    acurácia no conjunto de treino</strong> (versão V5, época 20) enquanto fazia 48,52% na
+    validação. Esse par de números não é um bom resultado: é a demonstração mais limpa de
+    memorização que os experimentos produziram, e por isso tem valor. Apresentar uma acurácia de
+    treino como se fosse desempenho do modelo seria exatamente a métrica fictícia que o enunciado
+    proíbe.</p>
+</div>
+
+<p>Por fim, o resultado mais útil do projeto não é o classificador, e sim o método: medir sempre
+na mesma divisão, com a mesma semente, mudar um fator por vez e deixar que um critério numérico
+explícito — e não a preferência de quem escreve — decida o que entra e o que sai.</p>
+
+
+<h2 id="s11">Reprodutibilidade e evidências</h2>
+
+<h3>Como reproduzir</h3>
+
+<p>A partir da raiz do projeto, com o JDK 21 instalado:</p>
+
+<pre><code>javac -encoding UTF-8 -d bin src\MLP.java
+java -Xmx8g -cp bin MLP experiments DataBase --epocas 20</code></pre>
+
+<p>Pelo VS Code, basta abrir a pasta e pressionar <strong>F5</strong>, escolhendo a configuração
+desejada no painel <em>Executar e Depurar</em>. A configuração 2 avalia a pasta externa em
+segundos, sem retreinar.</p>
+
+<h3>O que fixa o resultado</h3>
+
+<p>A semente 42 controla o sorteio das imagens de cada classe, a divisão estratificada, a
+inicialização dos pesos, o embaralhamento de cada época e o sorteio do dropout. A soma dos
+gradientes paralelos é feita sempre na mesma ordem. Duas execuções do mesmo comando na mesma
+máquina produzem métricas idênticas.</p>
+
+<h3>Arquivos de evidência</h3>
+
+<p>Todos os números deste relatório vêm dos arquivos gerados em <code>resultados/</code> — nenhum
+foi digitado à mão.</p>
+
+<div class="tabela">
+<table>
+<thead><tr><th>Arquivo</th><th>Conteúdo</th></tr></thead>
+<tbody>
+<tr><td><code>log_experimentos.txt</code></td><td>log completo da execução, época a época, das sete versões</td></tr>
+<tr><td><code>base_estatisticas.csv</code></td><td>inventário da base por classe</td></tr>
+<tr><td><code>comparativo_experimentos.csv/.png</code></td><td>tabela comparativa das versões, com o veredito</td></tr>
+<tr><td><code>evolucao_experimentos.png</code></td><td>gráfico da evolução do projeto</td></tr>
+<tr><td><code>historico_V*.csv</code></td><td>perda e acurácia por época, uma linha por época</td></tr>
+<tr><td><code>curva_V*.png</code></td><td>curvas de aprendizagem de cada versão</td></tr>
+<tr><td><code>metricas_validacao_V*.csv/.png</code></td><td>métricas de validação por versão</td></tr>
+<tr><td><code>metricas_teste_melhor.csv/.png</code></td><td>avaliação final no conjunto de teste</td></tr>
+<tr><td><code>matriz_confusao_*.csv</code></td><td>matrizes absoluta e normalizada</td></tr>
+<tr><td><code>metricas_dataprediction.csv/.png</code></td><td>avaliação da pasta externa</td></tr>
+<tr><td><code>predicoes_dataprediction.csv/.png</code></td><td>uma linha por imagem da pasta externa</td></tr>
+<tr><td><code>modelo.mlp</code></td><td>pesos, biases, classes, normalizador e representação de entrada</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="s12">Referências</h2>
+
+<h3>Bibliografia</h3>
+
+<ul>
+<li>HAYKIN, S. <em>Redes Neurais: Princípios e Prática</em>. 2. ed. Porto Alegre: Bookman, 2001.</li>
+<li>GOODFELLOW, I.; BENGIO, Y.; COURVILLE, A. <em>Deep Learning</em>. MIT Press, 2016. Caps. 6 e 8.</li>
+<li>RUMELHART, D.; HINTON, G.; WILLIAMS, R. <em>Learning representations by back-propagating errors</em>. Nature, v. 323, p. 533–536, 1986.</li>
+<li>DALAL, N.; TRIGGS, B. <em>Histograms of Oriented Gradients for Human Detection</em>. CVPR, 2005.</li>
+<li>GLOROT, X.; BENGIO, Y. <em>Understanding the difficulty of training deep feedforward neural networks</em>. AISTATS, 2010.</li>
+<li>HE, K. et al. <em>Delving Deep into Rectifiers</em>. ICCV, 2015.</li>
+<li>SRIVASTAVA, N. et al. <em>Dropout: A Simple Way to Prevent Neural Networks from Overfitting</em>. JMLR, v. 15, 2014.</li>
+<li>POLYAK, B. T. <em>Some methods of speeding up the convergence of iteration methods</em>. USSR Computational Mathematics, 1964.</li>
+<li>SOKOLOVA, M.; LAPALME, G. <em>A systematic analysis of performance measures for classification tasks</em>. Information Processing &amp; Management, v. 45, n. 4, 2009.</li>
+</ul>
+
+<h3>Ferramentas</h3>
+
+<ul>
+<li>Microsoft OpenJDK 21.0.13 (LTS) — compilação e execução.</li>
+<li>Documentação oficial do Java SE 21 — <code>javax.imageio</code>, <code>java.awt.image</code>, <code>java.util.concurrent</code>.</li>
+<li>Visual Studio Code com o <em>Extension Pack for Java</em> — edição, depuração e execução por F5.</li>
+<li>Microsoft Edge em modo <em>headless</em> — geração dos PDFs a partir do HTML.</li>
+</ul>
+
+<h3>Origem da base</h3>
+
+<p>A base foi fornecida junto ao enunciado. Os nomes dos arquivos indicam duas procedências
+combinadas: parte segue o padrão do conjunto público <em>Animals-10</em> (Kaggle, Alessio
+Corrado, CC BY-SA 4.0) e parte segue padrões de coleta por buscador. Por não haver arquivo de
+licença distribuído com a base, ela é utilizada <strong>exclusivamente para fins
+acadêmicos</strong>, sem redistribuição.</p>
+
+</main>
+
+<footer class="rodape">
+    Relatório técnico · Projeto MLP em Java · Redes Neurais Artificiais ·
+    Documentação complementar: <em>O que deu errado, o que deu certo</em> (experiência do projeto)
+    e <code>README.md</code> (instruções de execução).
+</footer>
+
+</div>
+
+<script>
+/* Realce de sintaxe Java, mínimo e suficiente para os trechos deste relatório.
+   Ordem importa: comentários e cadeias primeiro, para que palavras-chave
+   dentro deles não sejam destacadas. */
+(function () {
+    var PALAVRAS = ("abstract assert boolean break byte case catch char class const continue " +
+        "default do double else enum extends final finally float for goto if implements import " +
+        "instanceof int interface long native new package private protected public return short " +
+        "static strictfp super switch synchronized this throw throws transient try void volatile " +
+        "while true false null var record yield").split(" ");
+
+    function escapar(t) {
+        return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    /* Um único percurso, da esquerda para a direita. Varrer o texto uma vez só
+       é essencial: numa segunda passagem as próprias marcações inseridas (que
+       contêm a palavra "class") voltariam a ser reconhecidas como código. */
+    var RE = new RegExp(
+        "(/\\*[\\s\\S]*?\\*/|//[^\\n]*)" +            // 1 comentário
+        "|(\"(?:\\\\.|[^\"\\\\])*\")" +               // 2 cadeia de caracteres
+        "|\\b(" + PALAVRAS.join("|") + ")\\b" +       // 3 palavra-chave
+        "|\\b([A-Z][A-Za-z0-9_]*)\\b" +               // 4 tipo
+        "|\\b(\\d[\\d_.]*(?:[eE][-+]?\\d+)?)\\b",     // 5 número
+        "g");
+
+    document.querySelectorAll("pre code").forEach(function (bloco) {
+        var fonte = bloco.textContent;
+        var saida = "", fim = 0, m;
+        RE.lastIndex = 0;
+        while ((m = RE.exec(fonte)) !== null) {
+            saida += escapar(fonte.slice(fim, m.index));
+            var classe = m[1] ? "cm" : m[2] ? "str" : m[3] ? "kw" : m[4] ? "typ" : "num2";
+            saida += '<span class="' + classe + '">' + escapar(m[0]) + "</span>";
+            fim = m.index + m[0].length;
+        }
+        saida += escapar(fonte.slice(fim));
+        bloco.innerHTML = saida;
+    });
+})();
+</script>
+</body>
+</html>

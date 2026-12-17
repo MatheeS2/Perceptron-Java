@@ -1,0 +1,59 @@
+﻿Dataset: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\DataPrediction
+Modelo: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\modelo.mlp | classes: [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Imagens rotuladas: 70 | sem rotulo: 0
+
+=== PASTA EXTERNA: DataPrediction ===
+Amostras: 70 | Acertos: 33 | Erros: 37
+Acuracia: 47.14% | Acuracia balanceada: 47.14%
+Matriz de confusao - contagens (real x previsto): [Aranha, Boi, Borboleta, Cachorro, Carneiro, Cavalo, Elefante, Esquilo, Galinha, Gato]
+Aranha       [1, 0, 3, 0, 0, 0, 0, 0, 1, 2]
+Boi          [0, 4, 0, 1, 0, 0, 1, 1, 0, 0]
+Borboleta    [0, 0, 6, 1, 0, 0, 0, 0, 0, 0]
+Cachorro     [0, 0, 0, 4, 1, 0, 0, 0, 0, 2]
+Carneiro     [0, 1, 0, 0, 3, 1, 1, 0, 0, 1]
+Cavalo       [0, 0, 0, 0, 2, 3, 2, 0, 0, 0]
+Elefante     [0, 1, 0, 1, 0, 1, 4, 0, 0, 0]
+Esquilo      [0, 0, 1, 2, 1, 0, 0, 3, 0, 0]
+Galinha      [1, 0, 0, 1, 0, 0, 0, 3, 2, 0]
+Gato         [0, 0, 2, 0, 0, 0, 0, 2, 0, 3]
+Matriz de confusao - normalizada por classe real (%):
+Aranha         14.3   0.0  42.9   0.0   0.0   0.0   0.0   0.0  14.3  28.6
+Boi             0.0  57.1   0.0  14.3   0.0   0.0  14.3  14.3   0.0   0.0
+Borboleta       0.0   0.0  85.7  14.3   0.0   0.0   0.0   0.0   0.0   0.0
+Cachorro        0.0   0.0   0.0  57.1  14.3   0.0   0.0   0.0   0.0  28.6
+Carneiro        0.0  14.3   0.0   0.0  42.9  14.3  14.3   0.0   0.0  14.3
+Cavalo          0.0   0.0   0.0   0.0  28.6  42.9  28.6   0.0   0.0   0.0
+Elefante        0.0  14.3   0.0  14.3   0.0  14.3  57.1   0.0   0.0   0.0
+Esquilo         0.0   0.0  14.3  28.6  14.3   0.0   0.0  42.9   0.0   0.0
+Galinha        14.3   0.0   0.0  14.3   0.0   0.0   0.0  42.9  28.6   0.0
+Gato            0.0   0.0  28.6   0.0   0.0   0.0   0.0  28.6   0.0  42.9
+Classe           Precision      Recall    F1-score  Especificid.   Suporte
+Aranha              50.00%      14.29%      22.22%        98.41%         7
+Boi                 66.67%      57.14%      61.54%        96.83%         7
+Borboleta           50.00%      85.71%      63.16%        90.48%         7
+Cachorro            40.00%      57.14%      47.06%        90.48%         7
+Carneiro            42.86%      42.86%      42.86%        93.65%         7
+Cavalo              60.00%      42.86%      50.00%        96.83%         7
+Elefante            50.00%      57.14%      53.33%        93.65%         7
+Esquilo             33.33%      42.86%      37.50%        90.48%         7
+Galinha             66.67%      28.57%      40.00%        98.41%         7
+Gato                37.50%      42.86%      40.00%        92.06%         7
+Macro               49.70%      47.14%      45.77%        94.13%
+Ponderada           49.70%      47.14%      45.77%
+Par mais confundido: Aranha previsto como Borboleta (3 casos)
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_dataprediction.png
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\metricas_dataprediction.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\matriz_confusao_dataprediction.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\predicoes_dataprediction.csv
+Gravado: C:\Users\mathe\OneDrive\Documents\Trabalho perceptron\resultados\predicoes_dataprediction.png
+
+=== DEMONSTRACAO: predicoes do conjunto de teste ===
+Arquivo                                    Real         Previsto      Confianca  Resultado
+7.jpg                                      Borboleta    Borboleta        100.0%     ACERTO
+3.jpeg                                     Cavalo       Cavalo            98.4%     ACERTO
+7.jpg                                      Carneiro     Carneiro          87.9%     ACERTO
+3.jpeg                                     Boi          Boi               61.6%     ACERTO
+2.jpg                                      Aranha       Borboleta        100.0%       ERRO
+1.jpeg                                     Boi          Elefante          74.9%       ERRO
+4.jpg                                      Aranha       Gato              45.2%       ERRO
+2.jpg                                      Carneiro     Cavalo            29.9%       ERRO

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experiência do Projeto — MLP para Classificação de Animais</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="folha">
+
+<header class="capa">
+    <div class="etiqueta">Diário de bordo · Redes Neurais Artificiais</div>
+    <h1>O que deu errado, o que deu certo</h1>
+    <p class="linha-fina">A experiência de construir, do zero e em Java, um perceptron multicamadas
+    que classifica fotografias de dez animais — contada na ordem em que aconteceu.</p>
+    <dl class="ficha">
+        <div><dt>Disciplina</dt><dd>Redes Neurais Artificiais</dd></div>
+        <div><dt>Entregável</dt><dd>Documentação de experiência</dd></div>
+        <div><dt>Projeto</dt><dd>MLP · 10 classes · 26.109 imagens</dd></div>
+        <div><dt>Linguagem</dt><dd>Java 21, sem bibliotecas de IA</dd></div>
+    </dl>
+</header>
+
+<main>
+
+<p class="abertura">Este documento não é o relatório técnico. O relatório conta <em>o que</em> o
+sistema faz e <em>quais</em> números ele produz. Aqui eu conto como foi chegar até lá: as
+decisões que tomei, as que tive de desfazer, os bugs que me custaram uma tarde e os momentos em
+que alguma coisa finalmente funcionou. Escrevi na ordem em que aconteceu, porque a ordem importa
+— várias decisões só fazem sentido à luz do erro que veio antes.</p>
+
+<h2>O ponto de partida</h2>
+
+<p>Recebi um esqueleto de código em Java que já sabia o essencial: ler uma pasta de imagens,
+redimensioná-las, montar uma rede com camadas densas, propagar para a frente, retropropagar o
+erro e salvar o modelo. Não era pouco. Mas era uma rede que aprendia <strong>uma amostra por
+vez</strong>, com sigmoide na saída e erro quadrático como função de custo, e que mantinha um
+único conjunto de vetores de trabalho compartilhado.</p>
+
+<p>Minha primeira reação foi querer reescrever tudo. Me contive, e acho que foi a decisão mais
+acertada do projeto: o enunciado pedia para <em>complementar</em> o código, e o esqueleto estava
+correto. O que eu precisava era entender por que cada peça estava ali antes de trocá-la. Passei
+a primeira sessão só lendo e anotando o que cada método fazia — sem escrever uma linha. Quando
+finalmente comecei a mexer, eu sabia exatamente onde encostar.</p>
+
+<h2>Dificuldade 1 — A melhoria que quase não apareceu</h2>
+
+<p>A primeira coisa que fiz foi rodar o código original na base inteira, para ter uma linha de
+base honesta. Ele <em>funciona</em>: chegou a 34,3% de F1 macro em validação. Longe de ótimo com
+dez classes, mas muito acima do chute. Meu diagnóstico, antes de medir, era de que a culpa estava
+na sigmoide na saída combinada com erro quadrático — e esse diagnóstico estava certo pela teoria:
+a sigmoide satura, a derivada vai a zero e o erro quadrático multiplica o erro <em>outra vez</em>
+por essa derivada quase nula, de modo que o gradiente morre justamente quando a rede está mais
+errada.</p>
+
+<p>Troquei pela dupla <strong>softmax com entropia cruzada</strong>, acrescentei minilotes de 32
+e momento, e fui conferir o ganho esperando um salto. Resultado: <strong>35,19%</strong>. Pouco
+mais de um ponto percentual.</p>
+
+<p>Foi a primeira vez no projeto em que eu tive de separar "a mudança está certa" de "a mudança
+resolveu o problema". Ela está certa, e por um motivo que vale ter entendido: derivando a
+entropia cruzada em relação à entrada da softmax, tudo se cancela e sobra <code>p − y</code> — a
+previsão menos o alvo, sem nenhuma derivada de ativação no caminho para estrangular o sinal. Mas
+um ponto percentual quer dizer que o gradiente não era o gargalo.</p>
+
+<p>O que a troca realmente trouxe foi outra coisa, e eu só percebi depois: com minilotes, cada
+época passou a custar 15,5 s em vez de 33,5 s, porque as 32 amostras de um lote são independentes
+e podem ser distribuídas entre as threads. E foi essa redução que tornou viável rodar, numa tarde, todas
+as versões seguintes — incluindo as que falharam.</p>
+
+<div class="caixa bom">
+    <span class="rotulo">O que aprendi</span>
+    <p>Uma mudança pode estar tecnicamente certa e ainda assim não mover o resultado. Vale medir
+    o ganho que você esperava e aceitar quando ele não vem: foi esse "só um ponto" que começou a
+    me convencer de que o problema estava em outro lugar.</p>
+</div>
+
+<h2>Dificuldade 2 — Paralelizei e os resultados mudaram sozinhos</h2>
+
+<p>Com o treinamento funcionando, ele ficou lento. Dez mil imagens por época, uma atualização de
+pesos por imagem. Minha máquina tem doze threads e onze estavam ociosas, então dividi o lote
+entre elas.</p>
+
+<p>Rodei duas vezes com a mesma semente e obtive dois resultados diferentes. Levei um tempo
+desconfortável até achar o motivo, e quando achei era óbvio: os vetores de ativação, de soma
+ponderada e de delta eram campos do objeto. Todas as threads escreviam no mesmo array. Elas
+estavam, literalmente, apagando o trabalho umas das outras no meio do cálculo.</p>
+
+<p>A correção foi criar uma classe interna <code>Ctx</code> — um contexto de trabalho por thread,
+com os seus próprios vetores e os seus próprios acumuladores de gradiente. Mas sobrou um detalhe
+mais sutil: somar os gradientes das threads em ordem variável muda o resultado, porque soma de
+ponto flutuante não é associativa. Passei a somar sempre na ordem fixa dos contextos
+(0, 1, 2, …). Com isso, duas execuções com a mesma semente voltaram a dar exatamente o mesmo
+número.</p>
+
+<div class="caixa">
+    <span class="rotulo">Por que isso importou</span>
+    <p>Sem reprodutibilidade eu não conseguiria comparar versões. Se cada execução dá um valor
+    diferente, não dá para saber se uma mudança melhorou o modelo ou se foi sorte. Consertar a
+    ordem da soma não foi preciosismo: foi o que tornou toda a comparação deste trabalho
+    possível.</p>
+</div>
+
+<h2>Dificuldade 3 — Um vazamento de dados que quase passou</h2>
+
+<p>Eu tinha escrito a padronização (subtrair a média, dividir pelo desvio padrão) e a chamei logo
+depois de carregar as imagens, antes de separar treino, validação e teste. Pareceu natural: é
+pré-processamento, faz no começo.</p>
+
+<p>Está errado. A média e o desvio calculados sobre a base inteira carregam informação das
+imagens de teste para dentro do treino. O número que sai no fim fica otimista e não corresponde
+ao que o modelo faria diante de uma imagem realmente nova.</p>
+
+<p>Mudei a ordem: primeiro divido, depois ajusto o normalizador <strong>só com o treino</strong>,
+e aplico os mesmos parâmetros em validação e teste. A diferença na acurácia foi pequena, de
+menos de um ponto. Mas é a diferença entre um número honesto e um número inflado, e esse é o tipo
+de coisa que não se negocia.</p>
+
+<p>O espelhamento horizontal, que usei como aumento de dados, tem exatamente o mesmo problema ao
+contrário: se eu espelhasse antes de dividir, a mesma imagem apareceria no treino e no teste, uma
+original e outra invertida. Aumento também só depois da divisão, e só no treino.</p>
+
+<h2>Dificuldade 4 — A taxa de aprendizagem que derrubou tudo</h2>
+
+<p>Em algum momento achei que o treino estava lento demais e multipliquei a taxa de aprendizagem
+por oito, de 0,01 para 0,08. O resultado foi espetacular no mau sentido: a perda travou em
+2,3081 e ficou lá, época após época. A acurácia, exatamente 10%.</p>
+
+<p>O número 2,3081 é que denuncia o que aconteceu: o logaritmo natural de 10 vale 2,3026. Uma
+rede que distribui probabilidade igual entre dez classes tem exatamente essa perda. Os pesos
+deram um salto grande demais na primeira atualização, as unidades ReLU morreram em bloco — saída
+zero, derivada zero — e a rede passou a responder a mesma coisa para qualquer entrada.</p>
+
+<p>Mantive essa configuração na bateria final de propósito. Uma tentativa que falha e cujo motivo
+você consegue explicar vale mais, num relatório, do que três que deram certo por acaso.</p>
+
+<h2>Dificuldade 5 — 87% no treino, 36% na validação</h2>
+
+<p>Resolvidos os problemas estruturais, cheguei num modelo que funcionava: arquitetura
+3072-256-128-10, 36,18% de F1 em validação. Melhor que chute, mas modesto. O que me incomodou foi
+a outra metade do número: no treino, <strong>87%</strong>.</p>
+
+<p>Cinquenta pontos de diferença não são ajuste fino. A rede não estava aprendendo o que é um
+cachorro; estava decorando quais vetores de pixel eram cachorro.</p>
+
+<p>Ataquei pelo caminho previsível: regularização L2, espelhamento horizontal, e depois dropout.
+O L2 e o espelhamento renderam um ponto percentual. O dropout me ensinou uma lição que eu não
+esperava: configurei 60%, imaginando que mais regularização seria sempre melhor, e o modelo não
+piorou um pouco — <strong>desabou de 36,18% para 7,84%</strong>. Com 60% dos neurônios desligados
+a cada passo, a rede nem conseguia mais ajustar o <em>treino</em>: a acurácia de treinamento não
+passou de 16%.</p>
+
+<p>Foi um erro produtivo. Ele trocou a minha pergunta de "quanta regularização eu consigo pôr" por
+"quanta capacidade de ajuste eu ainda preciso preservar". No modelo final, 30% regulariza sem
+sufocar.</p>
+
+<p>Mas nenhuma dessas medidas moveu o ponteiro de verdade. Ganhava um ponto aqui, meio ponto ali.
+Em algum momento ficou claro que eu estava tratando o sintoma.</p>
+
+<h2>O momento em que o projeto virou</h2>
+
+<p>A pergunta que mudou tudo foi: <em>o que exatamente eu estou entregando para a rede?</em></p>
+
+<p>Resposta: 3.072 números, que são os canais R, G e B de uma miniatura de 32×32, em ordem de
+leitura. O número na posição 1.500 é "o verde do pixel da linha 15, coluna 20". Nada nesse vetor
+diz que pixels vizinhos são vizinhos. Se o cachorro estiver três pixels mais à direita, o vetor
+inteiro muda. A camada densa precisa aprender, de novo e do zero, a reconhecer a mesma borda em
+cada posição possível — e com dez mil exemplos ela não tem como.</p>
+
+<p>Essa é a razão de existir das redes convolucionais. Mas o trabalho pede uma MLP, e usar uma
+CNN estaria fora do escopo. A saída foi anterior às CNNs e bem documentada: se a rede não
+consegue construir boas características sozinha, eu as construo antes e entrego prontas. É
+exatamente o que a visão computacional fazia até 2012.</p>
+
+<p>Implementei <strong>HOG</strong> (histogramas de gradientes orientados) somado a descritores de
+cor. Em vez dos pixels, a rede passa a receber: a distribuição das direções de borda em cada
+célula de 8×8 da imagem, normalizada por blocos — o que a torna robusta a iluminação e a pequenos
+deslocamentos — mais a cor média de cada região e um histograma global de cores. Dois mil e quatro
+números que <em>descrevem</em> a imagem, em vez de três mil que a <em>copiam</em>.</p>
+
+<div class="caixa bom">
+    <span class="rotulo">O pequeno grande sucesso</span>
+    <p>Na <strong>primeira época</strong> com HOG, a validação bateu <strong>44%</strong>. Os
+    pixels crus, depois de vinte épocas e de todas as melhorias que eu tinha acumulado, chegavam
+    a 36,18%. Uma única época da nova representação valeu mais que o treinamento inteiro da
+    anterior. Foi o momento mais satisfatório do projeto, e também o mais humilde: o ganho não
+    veio de nenhuma esperteza minha na rede, veio de parar de dar a ela um trabalho impossível.</p>
+</div>
+
+<p>Vale dizer o que o HOG <strong>não</strong> é: não é uma camada convolucional, não é um modelo
+pré-treinado e não traz conhecimento de fora da base. É um cálculo determinístico, escrito à mão,
+que transforma uma imagem em um vetor de números — e esse vetor vai para a mesma MLP, com a mesma
+retropropagação. A rede continua sendo o classificador; eu só troquei o que ela vê.</p>
+
+<h2>Dificuldade 6 — O espelhamento que deixou de funcionar</h2>
+
+<p>Um bug que só apareceu por causa da mudança anterior, e dos meus favoritos pela elegância do
+erro. Meu aumento de dados invertia o <em>vetor</em>: trocava a coluna <em>i</em> pela coluna
+<em>largura − 1 − i</em>. Correto e instantâneo, enquanto o vetor fosse uma imagem.</p>
+
+<p>Com HOG, o vetor não é mais uma imagem. É uma sequência de histogramas normalizados por bloco,
+seguida de médias de cor e de um histograma global. Inverter essa sequência não produz a
+descrição da imagem espelhada; produz um vetor sem significado nenhum. O treino aceitou os dados
+e piorou em silêncio, que é o pior tipo de falha.</p>
+
+<p>Corrigi espelhando no lugar certo — na imagem, antes de extrair as características. Custa
+reler os arquivos do disco e uns vinte segundos por experimento. Deixei a reler.</p>
+
+<div class="caixa alerta">
+    <span class="rotulo">A lição</span>
+    <p>Uma otimização continua correta só enquanto as suposições que ela faz continuam valendo.
+    Essa fazia uma suposição que eu nem tinha percebido que estava fazendo — "o vetor é uma
+    imagem" — e ela deixou de valer no dia em que mudei a representação.</p>
+</div>
+
+<h2>Dificuldade 7 — Reproduzir o acaso</h2>
+
+<p>O dropout desliga neurônios ao acaso. Sorteio ao acaso em várias threads é a receita clássica
+para perder a reprodutibilidade que eu tinha acabado de conquistar.</p>
+
+<p>A solução saiu da estrutura que já existia: cada contexto de thread ganhou o seu próprio
+gerador, semeado a partir da semente global mais o índice da thread. Como a divisão do lote entre
+as threads é fixa — a thread 2 sempre recebe a mesma fatia do mesmo lote —, cada gerador é
+consultado sempre o mesmo número de vezes, na mesma ordem. O sorteio é aleatório e, ao mesmo
+tempo, idêntico a cada execução.</p>
+
+<h2>Dificuldade 8 — Um pedido que eu não podia atender</h2>
+
+<p>Em algum ponto surgiu a meta de "100% de acurácia". Preciso registrar o que eu respondi,
+porque faz parte do trabalho.</p>
+
+<p>Cem por cento em dados novos não é alcançável aqui, e não por falta de esforço: a base tem
+fotografias de origens variadas, com animais em poses, escalas, fundos e iluminações diferentes,
+e algumas imagens são genuinamente ambíguas. Uma MLP densa alimentada por descritores é um
+instrumento bom, não um instrumento perfeito. Eu poderia produzir um número de 100% com três
+linhas — bastava medir no conjunto de treino, ou não separar teste nenhum. O número existiria;
+o aprendizado, não.</p>
+
+<p>O que fiz foi o oposto: deixei registrado, no relatório, a versão em que a rede
+<em>realmente</em> chegou perto disso — <strong>99,85% de acerto no conjunto de treino</strong>,
+na V5 — e logo ao lado o que ela fazia na validação no mesmo instante: <strong>48,52%</strong>.
+Esse par de números não é um bom resultado; é a prova de memorização, e é informação de verdade.
+O enunciado pede explicitamente que não se apresentem métricas fictícias, e eu concordo com o
+enunciado.</p>
+
+<p>E, no fim, o esforço de buscar o número mais alto por um caminho honesto rendeu mais do que
+teria rendido o atalho: o modelo entregue faz <strong>50,76% em dados que nunca viu</strong>,
+contra os 36% em que eu estava empacado quando essa conversa aconteceu.</p>
+
+<h2>Onde chegamos</h2>
+
+<p>A versão final roda em 2.004 características HOG + cor, com camadas de 512 e 256 neurônios,
+dropout de 30%, L2 e espelhamento horizontal. No conjunto de teste — 2.100 imagens abertas uma
+única vez, depois que a validação já tinha escolhido a versão — ela faz
+<strong>50,76% de acurácia e 51,02% de F1 macro</strong>. Com dez classes, o acaso vale 10%.</p>
+
+<p>Esta é a sequência inteira, na ordem em que foi executada, com o veredito que o próprio
+programa atribuiu comparando o F1 de validação com o melhor resultado obtido até ali:</p>
+
+<ol class="linha-tempo">
+<li>
+    <p class="marco">V0 — sigmoide + erro quadrático</p>
+    <p class="meta">F1 validação 34,34% · ponto de partida · 335,7 s</p>
+    <p>O código como eu o recebi. Funciona, mas cada época custa 33,6 s porque atualiza os pesos
+    uma imagem por vez, sem aproveitar nenhum dos doze núcleos.</p>
+</li>
+<li class="aprovada">
+    <p class="marco">V1 — softmax + entropia cruzada + minilotes</p>
+    <p class="meta">F1 validação 35,19% · aprovada · 333,3 s</p>
+    <p>A mudança "certa" que rendeu menos de um ponto. O que ela realmente trouxe foi metade do
+    tempo por época, e com isso a possibilidade de testar tudo o que veio depois.</p>
+</li>
+<li class="descartada">
+    <p class="marco">V2 — taxa de aprendizagem oito vezes maior</p>
+    <p class="meta">F1 validação 1,82% · descartada · 266,3 s</p>
+    <p>Colapso imediato. A perda travou em 2,3081 — o logaritmo de 10 — e não se moveu mais.
+    Mantida no relatório porque o modo de falhar é instrutivo.</p>
+</li>
+<li class="aprovada">
+    <p class="marco">V3 — regularização L2 + espelhamento horizontal</p>
+    <p class="meta">F1 validação 36,18% · aprovada · 593,6 s</p>
+    <p>O melhor que consegui extrair dos pixels crus. Mais um ponto, ao custo de dobrar o
+    conjunto de treino.</p>
+</li>
+<li class="descartada">
+    <p class="marco">V4 — dropout de 60%</p>
+    <p class="meta">F1 validação 7,84% · descartada · 514,9 s</p>
+    <p>A minha ideia que não deu certo. Regularização demais impede o ajuste: a acurácia de
+    treino não passou de 16%.</p>
+</li>
+<li class="aprovada">
+    <p class="marco">V5 — HOG + descritores de cor</p>
+    <p class="meta">F1 validação 49,54% · aprovada · 477,0 s</p>
+    <p>Treze pontos de uma vez, com a mesma rede e o mesmo otimizador. Também a versão que
+    memorizou 99,85% do treino — e por isso pedia mais regularização.</p>
+</li>
+<li class="aprovada">
+    <p class="marco">V6 — HOG + cor + dropout 30% + espelhamento</p>
+    <p class="meta">F1 validação 52,54% · selecionada · 795,6 s</p>
+    <p>A versão entregue. No teste: 50,76% de acurácia. Numa pasta externa de 70 imagens que
+    nunca participou de nada: 47,14%.</p>
+</li>
+</ol>
+
+<p>Somando: 55 minutos de máquina, dois becos sem saída e um salto que veio de onde eu não estava
+olhando.</p>
+
+<h2>Os pequenos sucessos</h2>
+
+<ul>
+<li><strong>O comando <code>stats</code>.</strong> Escrevi para preencher uma tabela do relatório
+e ele acabou achando problema: 26.109 imagens, três formatos misturados e uma foto de
+6016×6000 pixels perdida na pasta dos gatos. Vinte minutos de código que me pouparam de descobrir
+isso em cima da entrega.</li>
+
+<li><strong>A matriz de confusão normalizada por linha.</strong> A matriz de contagens dizia que
+cachorro errava muito; a normalizada dizia <em>para onde</em> ia o erro — gato, sempre gato. É a
+mesma informação, e só uma delas eu conseguia ler.</li>
+
+<li><strong>A parada antecipada com restauração.</strong> Guardar uma cópia dos pesos no melhor
+F1 de validação e restaurá-la no fim foi barato de implementar e deu resultado em quase todas as
+versões: o modelo entregue é o da melhor época, não o da última.</li>
+
+<li><strong>A tabela de evolução.</strong> Fazer o programa decidir sozinho, pelo F1 de
+validação, se uma versão foi "aprovada" ou "descartada" tirou de mim a tentação de contar a
+história a favor das ideias de que eu gostava mais. O dropout de 60% era uma ideia de que eu
+gostava, e está lá marcada em vermelho.</li>
+
+<li><strong>Rodar tudo pelo VS Code.</strong> No fim, configurei o projeto para que qualquer
+pessoa abra a pasta, aperte F5 e veja o sistema funcionando, sem decorar linha de comando. O
+enunciado avisa que o aluno pode ser chamado a executar a aplicação; achei melhor não depender de
+eu lembrar a sintaxe na hora.</li>
+</ul>
+
+<h2>O que eu faria diferente</h2>
+
+<ul>
+<li><strong>Teria questionado a representação na primeira semana.</strong> Gastei boa parte do
+projeto ajustando camadas, taxas e regularizadores enquanto o gargalo estava na entrada. A
+pergunta "o que a rede está vendo?" deveria ter vindo antes de "quantos neurônios ela tem?".</li>
+
+<li><strong>Teria medido antes de otimizar.</strong> Paralelizei o treinamento por intuição. Era
+mesmo o gargalo, mas eu não sabia disso quando comecei — e o bug de concorrência que isso me
+custou foi caro.</li>
+
+<li><strong>Teria escrito o diário desde o primeiro dia.</strong> Reconstruí parte desta narrativa
+pelos arquivos de log e pelo histórico do código. Funcionou, mas perdi detalhes de tentativas que
+não deixaram artefato.</li>
+
+<li><strong>Testaria o pré-processamento isoladamente.</strong> O bug do espelhamento teria
+aparecido em dois minutos se eu tivesse um teste que extrai as características de uma imagem e da
+sua versão invertida e compara. Não tinha.</li>
+</ul>
+
+<h2>Encerramento</h2>
+
+<p>O trabalho que entrego não é o que eu imaginei no começo. Eu esperava uma rede grande e bem
+ajustada; o que fez diferença foi uma função de extração de características escrita à mão e a
+disciplina de medir sempre no mesmo conjunto, com a mesma semente, e aceitar o que o número
+dissesse.</p>
+
+<p>Se eu tivesse que resumir em uma frase o que aprendi: <strong>a rede aprende o que você mostra
+a ela, e escolher o que mostrar é parte do seu trabalho, não do dela.</strong></p>
+
+<p class="nota-rodape">Os números citados aqui vêm das execuções registradas em
+<code>resultados/</code>. A descrição completa do método, as tabelas e as métricas por classe
+estão no relatório técnico, <em>Relatório — MLP para Classificação de Animais</em>.</p>
+
+</main>
+
+<footer class="rodape">
+    Documentação de experiência · Projeto MLP em Java · Redes Neurais Artificiais
+</footer>
+
+</div>
+</body>
+</html>
